@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.4.0
+
+- `layout.SetEdges` and `deps.SetAllow`: new. Linters that bundle these analyzers can preset the edge folders and allowed `Deps` types in code. The flags still work and replace the presets. See the [README](README.md).
+- Error messages no longer mention command-line flags or `orglint`, so they read correctly in any linter.
+
 ## v0.3.0
 
 Breaking: projects need to move folders to match the new layout.

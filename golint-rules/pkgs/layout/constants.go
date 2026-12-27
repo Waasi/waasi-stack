@@ -10,7 +10,7 @@ const (
 
 const (
 	mainMessage         = "main packages go in cmd/<name>."
-	codeMessage         = "Code goes under pkgs/. Only cmd/, types/ and the edge folders listed in -layout.edges go at the module root."
+	codeMessage         = "Code goes under pkgs/. Only cmd/, types/ and the project's edge folders go at the module root."
 	typesAtRootMessage  = "Global types go in types/ at the module root, not under pkgs/."
 	edgesAtRootMessage  = "Edge packages go at the module root, not under pkgs/. pkgs/ is for models, utils and implementations of external services."
 	modelsInPkgsMessage = "Models go in pkgs/models, not at the module root."

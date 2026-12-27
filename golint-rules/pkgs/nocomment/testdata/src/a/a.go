@@ -61,7 +61,7 @@ func Directives() {
 //export Exported
 
 func Notes() {
-	// WHY: the upstream API rejects
+	// WHY: the upstream service rejects
 	// empty batches.
 	fmt.Println()
 	fmt.Println() // WHY: trailing reason

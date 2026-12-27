@@ -2,6 +2,7 @@ package deps
 
 import (
 	"go/types"
+	"strings"
 
 	"golang.org/x/tools/go/analysis"
 
@@ -10,6 +11,12 @@ import (
 
 func init() {
 	Analyzer.Flags.StringVar(&allow, "allow", "", "comma-separated type names allowed as non-interface Deps fields, such as Config")
+}
+
+// SetAllow presets the type names allowed as non-interface Deps fields. Call it
+// before running the analyzer. The allow flag, when passed, replaces the preset.
+func SetAllow(typeNames ...string) {
+	allow = strings.Join(typeNames, ",")
 }
 
 func run(pass *analysis.Pass) (any, error) {

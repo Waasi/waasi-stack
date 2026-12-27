@@ -14,6 +14,12 @@ func init() {
 	Analyzer.Flags.StringVar(&edges, "edges", "", "comma-separated names of the folders at the module root where outside input enters")
 }
 
+// SetEdges presets the edge folders at the module root. Call it before running
+// the analyzer. The edges flag, when passed, replaces the preset.
+func SetEdges(folders ...string) {
+	edges = strings.Join(folders, ",")
+}
+
 func run(pass *analysis.Pass) (any, error) {
 	modulePath, err := utils.ModulePath(pass)
 	if err != nil {

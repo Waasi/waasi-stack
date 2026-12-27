@@ -1,0 +1,45 @@
+name: go-ci
+
+on:
+  workflow_call:
+    inputs:
+      golangci-lint-version:
+        type: string
+        default: v2.16.0
+      run-verify:
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      GOPRIVATE: github.com/waasi/*
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install golangci-lint
+        run: curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/HEAD/install.sh | sh -s -- -b "$(go env GOPATH)/bin" ${{ inputs.golangci-lint-version }}
+
+      - name: Lint
+        run: make lint
+
+      - name: Verify
+        if: ${{ inputs.run-verify }}
+        run: make verify
+
+      - name: Upload evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: evidence
+          path: evidence/
+          if-no-files-found: ignore

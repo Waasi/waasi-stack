@@ -2,6 +2,9 @@
 
 A starting point for Go projects that are built with AI coding agents. It gives every project the same structure, lint rules, CI and agent instructions, so mistakes are caught by checks instead of by review.
 
+> [!WARNING]
+> This project is experimental. The structure, lint rules and template can change in breaking ways between versions, so read the [changelog](golint-rules/CHANGELOG.md) before you update.
+
 | Folder | What it is |
 |---|---|
 | [`go-template/`](go-template) | The template new projects are created from |

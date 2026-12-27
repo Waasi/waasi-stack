@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/waasi/waasi-stack/golint-rules/nosleep"
+	"github.com/waasi/waasi-stack/golint-rules/pkgs/nosleep"
 )
 
 func TestAnalyzer(t *testing.T) {

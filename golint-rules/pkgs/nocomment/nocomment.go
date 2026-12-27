@@ -3,26 +3,10 @@ package nocomment
 import (
 	"go/ast"
 	"go/token"
-	"regexp"
 	"strings"
 
 	"golang.org/x/tools/go/analysis"
 )
-
-const message = "comment not allowed: remove it and say it in code instead. " +
-	"Rename the variable or function, extract a well-named function, or add a test. " +
-	"If this is a workaround, fix the root cause"
-
-var (
-	directivePattern = regexp.MustCompile(`^//(go:[a-z]|nolint(:|\s|$)|line .*:\d+$|export [\pL_][\pL\d_]*$)`)
-	whyPattern       = regexp.MustCompile(`^// WHY: \S`)
-)
-
-var Analyzer = &analysis.Analyzer{
-	Name: "nocomment",
-	Doc:  "bans comments except godoc, directives and WHY notes",
-	Run:  run,
-}
 
 func run(pass *analysis.Pass) (any, error) {
 	for _, file := range pass.Files {

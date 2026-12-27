@@ -45,8 +45,8 @@ func TestParseSet(t *testing.T) {
 	if got := utils.ParseSet(""); len(got) != 0 {
 		t.Errorf("empty list: got %v", got)
 	}
-	want := map[string]bool{"handlers": true, "routers": true}
-	if got := utils.ParseSet("handlers, routers,"); !maps.Equal(got, want) {
+	want := map[string]bool{"inputs": true, "triggers": true}
+	if got := utils.ParseSet("inputs, triggers,"); !maps.Equal(got, want) {
 		t.Errorf("got %v, want %v", got, want)
 	}
 }

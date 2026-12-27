@@ -11,7 +11,7 @@ import (
 )
 
 func init() {
-	Analyzer.Flags.StringVar(&edges, "edges", "", "comma-separated edge folder names at the module root, such as handlers,middleware,routers")
+	Analyzer.Flags.StringVar(&edges, "edges", "", "comma-separated names of the folders at the module root where outside input enters")
 }
 
 func run(pass *analysis.Pass) (any, error) {

@@ -10,7 +10,7 @@ import (
 )
 
 func TestWithEdges(t *testing.T) {
-	setEdges(t, "handlers, middleware,routers")
+	setEdges(t, "inputs, signals,triggers")
 	analysistest.Run(t, filepath.Join(analysistest.TestData(), "edges"), layout.Analyzer, "./...")
 }
 

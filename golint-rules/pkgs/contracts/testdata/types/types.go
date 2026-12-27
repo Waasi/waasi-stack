@@ -26,8 +26,8 @@ type GoodStore interface {
 
 type BadStore interface {
 	GoodStore
-	Save(item Item) error            // want `Item is data that this interface exchanges, so it is a model\. Move it to pkgs/models\.`
-	Find(status Status) error        // want `Status is data that this interface exchanges`
+	Save(item Item) error             // want `Item is data that this interface exchanges, so it is a model\. Move it to pkgs/models\.`
+	Find(status Status) error         // want `Status is data that this interface exchanges`
 	All() (map[string][]*Item, error) // want `Item is data that this interface exchanges`
 }
 

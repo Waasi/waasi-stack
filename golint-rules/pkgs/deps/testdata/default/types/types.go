@@ -1,6 +1,9 @@
 package types
 
-import "net/http"
+import (
+	"bytes"
+	"io"
+)
 
 type Store interface{ Get() string }
 
@@ -11,12 +14,12 @@ type Config struct{}
 type Deps struct {
 	Store
 	Aliased StoreAlias
-	Handler http.Handler
+	Output  io.Writer
 	Inline  interface{ Close() error }
-	Config  Config       // want `Deps fields must be interfaces\. Define an interface in types/ and have the implementation satisfy it\.`
-	Client  *http.Client // want `Deps fields must be interfaces\. Define an interface in types/ and have the implementation satisfy it\.`
-	Stores  []Store      // want `Deps fields must be interfaces\. Define an interface in types/ and have the implementation satisfy it\.`
-	Hook    func()       // want `Deps fields must be interfaces\. Define an interface in types/ and have the implementation satisfy it\.`
+	Config  Config        // want `Deps fields must be interfaces\. Define an interface in types/ and have the implementation satisfy it\.`
+	Buffer  *bytes.Buffer // want `Deps fields must be interfaces\. Define an interface in types/ and have the implementation satisfy it\.`
+	Stores  []Store       // want `Deps fields must be interfaces\. Define an interface in types/ and have the implementation satisfy it\.`
+	Hook    func()        // want `Deps fields must be interfaces\. Define an interface in types/ and have the implementation satisfy it\.`
 }
 
 type Other struct {

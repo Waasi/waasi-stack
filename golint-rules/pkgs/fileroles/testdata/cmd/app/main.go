@@ -2,7 +2,7 @@ package main
 
 type config struct{}
 
-const name = "server"
+const name = "app"
 
 var current config
 

@@ -1,7 +1,7 @@
 github.com/google/go-cmp v0.6.0 h1:ofyhxvXcZhMsU5ulbFiLKl/XBFqE1GSq7atu8tAmTRI=
 github.com/google/go-cmp v0.6.0/go.mod h1:17dUlkBOakJ0+DkrSSNjCkIjxS6bF9zb3elmeNGIjoY=
-github.com/waasi/waasi-stack/golint-rules v0.1.0 h1:Kl0Vr/Nx8vGqHuvEL2EaXGeIEq0mXt72hIxi1AZmKTA=
-github.com/waasi/waasi-stack/golint-rules v0.1.0/go.mod h1:FyzY0n6LQlj7fNu7nBz68h6vUhsjRM3nRc+VTXDEFHc=
+github.com/waasi/waasi-stack/golint-rules v0.2.0 h1:KJSO/dBox/qoPyj3SEsn3T0pzhE/sEvScgRnurOjQVU=
+github.com/waasi/waasi-stack/golint-rules v0.2.0/go.mod h1:FyzY0n6LQlj7fNu7nBz68h6vUhsjRM3nRc+VTXDEFHc=
 golang.org/x/mod v0.44.0 h1:hg0fDBZ88WVX4qybWUskhnZCKlW/QT+FsC6RL0a8DhQ=
 golang.org/x/mod v0.44.0/go.mod h1:xvLutBHi5/CniiRvjdOQFmiqkA+6W75eqB/YrRpUnVo=
 golang.org/x/sync v0.25.0 h1:dJnifr0nMV8/SBnBvdo4eSGGnrc3O4FFx6IqvtLcmRs=

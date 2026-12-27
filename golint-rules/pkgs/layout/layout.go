@@ -11,7 +11,7 @@ import (
 )
 
 func init() {
-	Analyzer.Flags.StringVar(&edges, "edges", "", "comma-separated edge folder names under pkgs/, such as handlers,middleware,routers")
+	Analyzer.Flags.StringVar(&edges, "edges", "", "comma-separated edge folder names at the module root, such as handlers,middleware,routers")
 }
 
 func run(pass *analysis.Pass) (any, error) {
@@ -27,9 +27,7 @@ func run(pass *analysis.Pass) (any, error) {
 		reportPackage(pass, message)
 		return nil, nil
 	}
-	if utils.IsUnder(path, "pkgs") {
-		checkImports(pass, modulePath, path)
-	}
+	checkImports(pass, modulePath, path)
 	return nil, nil
 }
 
@@ -41,10 +39,33 @@ func misplacement(pass *analysis.Pass, path string) string {
 		if !strings.HasPrefix(path, "cmd/") {
 			return mainMessage
 		}
-	case !utils.IsUnder(path, "pkgs"):
-		return codeMessage
+	default:
+		return folderMisplacement(path, utils.ParseSet(edges))
 	}
 	return ""
+}
+
+func folderMisplacement(path string, edgeFolders map[string]bool) string {
+	inPkgs, isUnderPkgs := strings.CutPrefix(path, "pkgs/")
+	folder := firstFolder(inPkgs)
+	switch {
+	case isUnderPkgs && folder == "types":
+		return typesAtRootMessage
+	case isUnderPkgs && edgeFolders[folder]:
+		return edgesAtRootMessage
+	case isUnderPkgs, folder == "types", edgeFolders[folder]:
+		return ""
+	case folder == "models":
+		return modelsInPkgsMessage
+	case folder == "utils":
+		return utilsInPkgsMessage
+	}
+	return codeMessage
+}
+
+func firstFolder(path string) string {
+	folder, _, _ := strings.Cut(path, "/")
+	return folder
 }
 
 func reportPackage(pass *analysis.Pass, message string) {
@@ -58,56 +79,66 @@ func reportPackage(pass *analysis.Pass, message string) {
 
 func checkImports(pass *analysis.Pass, modulePath, path string) {
 	edgeFolders := utils.ParseSet(edges)
-	importer := locate(path, edgeFolders)
+	importer, ok := locate(path, edgeFolders)
+	if !ok {
+		return
+	}
 	for _, file := range pass.Files {
 		for _, spec := range file.Imports {
-			importedPath, ok := pathUnderPkgs(modulePath, spec)
+			importedPath, ok := pathInModule(modulePath, spec)
 			if !ok {
 				continue
 			}
-			if message := importAdvice(importer, locate(importedPath, edgeFolders)); message != "" {
+			imported, ok := locate(importedPath, edgeFolders)
+			if !ok || imported == importer {
+				continue
+			}
+			if message := importAdvice(importer.layer, imported.layer); message != "" {
 				pass.ReportRangef(spec, "%s", message)
 			}
 		}
 	}
 }
 
-func pathUnderPkgs(modulePath string, spec *ast.ImportSpec) (string, bool) {
+func pathInModule(modulePath string, spec *ast.ImportSpec) (string, bool) {
 	importPath, err := strconv.Unquote(spec.Path.Value)
 	if err != nil {
 		return "", false
 	}
-	path, inModule := utils.RelativePath(modulePath, importPath)
-	return path, inModule && utils.IsUnder(path, "pkgs")
+	return utils.RelativePath(modulePath, importPath)
 }
 
-func locate(path string, edgeFolders map[string]bool) location {
-	folder, _, _ := strings.Cut(strings.TrimPrefix(path, "pkgs/"), "/")
+func locate(path string, edgeFolders map[string]bool) (location, bool) {
+	inPkgs, isUnderPkgs := strings.CutPrefix(path, "pkgs/")
+	folder := firstFolder(inPkgs)
 	switch {
+	case isUnderPkgs && folder == "models":
+		return location{modelsLayer, folder}, true
+	case isUnderPkgs && folder == "utils":
+		return location{utilsLayer, folder}, true
+	case isUnderPkgs:
+		return location{implementationLayer, folder}, true
 	case folder == "types":
-		return location{typesLayer, folder}
-	case folder == "utils":
-		return location{utilsLayer, folder}
+		return location{typesLayer, folder}, true
 	case edgeFolders[folder]:
-		return location{edgeLayer, folder}
-	default:
-		return location{implementationLayer, folder}
+		return location{edgeLayer, folder}, true
 	}
+	return location{}, false
 }
 
-func importAdvice(importer, imported location) string {
-	if importer.folder == imported.folder {
-		return ""
-	}
-	if importer.layer == typesLayer || importer.layer == utilsLayer {
-		return foundationMessage
-	}
+func importAdvice(importer, imported layer) string {
 	switch {
-	case importer.layer == edgeLayer && imported.layer == implementationLayer:
+	case importer == utilsLayer:
+		return utilsMessage
+	case importer == modelsLayer && imported != utilsLayer:
+		return modelsMessage
+	case importer == typesLayer && imported != modelsLayer:
+		return typesMessage
+	case importer == edgeLayer && imported == implementationLayer:
 		return edgeToImplementationMessage
-	case importer.layer == implementationLayer && imported.layer == implementationLayer:
+	case importer == implementationLayer && imported == implementationLayer:
 		return implementationToImplementationMessage
-	case importer.layer == implementationLayer && imported.layer == edgeLayer:
+	case importer == implementationLayer && imported == edgeLayer:
 		return implementationToEdgeMessage
 	}
 	return ""

@@ -18,7 +18,7 @@ func run(pass *analysis.Pass) (any, error) {
 		return nil, err
 	}
 	path, inModule := utils.RelativePath(modulePath, pass.Pkg.Path())
-	if !inModule || path != "pkgs/types" {
+	if !inModule || path != "types" {
 		return nil, nil
 	}
 	depsStruct, ok := findDeps(pass.Pkg)

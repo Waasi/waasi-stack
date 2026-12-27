@@ -19,7 +19,7 @@ func run(pass *analysis.Pass) (any, error) {
 		return nil, err
 	}
 	path, inModule := utils.RelativePath(modulePath, utils.PackagePath(pass))
-	if !inModule || !utils.IsUnder(path, "pkgs") {
+	if !inModule || utils.IsUnder(path, "cmd") {
 		return nil, nil
 	}
 	for _, file := range pass.Files {

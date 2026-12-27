@@ -1,0 +1,19 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(git commit --no-verify:*)",
+      "Bash(git commit -n:*)"
+    ]
+  },
+  "extraKnownMarketplaces": {
+    "waasi-stack": {
+      "source": {
+        "source": "github",
+        "repo": "waasi/waasi-stack"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "waasi@waasi-stack": true
+  }
+}

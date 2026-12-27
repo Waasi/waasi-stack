@@ -1,0 +1,14 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["gomod"],
+  "automerge": false,
+  "packageRules": [
+    {
+      "matchManagers": ["gomod"],
+      "matchPackageNames": ["github.com/waasi/waasi-stack/golint-rules"],
+      "groupName": "golint-rules",
+      "enabled": true
+    }
+  ]
+}

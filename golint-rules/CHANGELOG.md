@@ -4,14 +4,14 @@
 
 Breaking: projects need to move folders to match the new layout.
 
-- `layout`: `types/` and the edge folders, such as `handlers/`, now live at the module root. `pkgs/` holds `models`, `utils` and the implementations of external services. `types/` may import only `pkgs/models`, and `pkgs/models` may import only `pkgs/utils`.
+- `layout`: `types/` and the edge folders now live at the module root. `pkgs/` holds `models`, `utils` and the implementations of external services. `types/` may import only `pkgs/models`, and `pkgs/models` may import only `pkgs/utils`.
 - `contracts`: new. `types/` has no functions or methods, and its interfaces exchange types from `pkgs/models` instead of ones declared in `types/`.
 - `deps`: checks the `Deps` struct in `types/` instead of `pkgs/types`.
 - `fileroles`: covers every package outside `cmd/`, including `types/` and the edge folders.
 
 ## v0.2.0
 
-- `layout`: main packages live in `cmd/<name>`, other code lives under `pkgs/`, and layers only import what they're allowed to. Set edge folders with `-layout.edges=handlers,middleware,routers`.
+- `layout`: main packages live in `cmd/<name>`, other code lives under `pkgs/`, and layers only import what they're allowed to. Set edge folders with `-layout.edges=<folder>,<folder>`.
 - `fileroles`: under `pkgs/`, types, constants, errors, vars and `New` functions live in `types.go`, `constants.go`, `errors.go`, `vars.go` and `new.go`.
 - `deps`: every field of the `Deps` struct in `pkgs/types` is an interface. Allow other types by name with `-deps.allow=Config`.
 - The analyzer packages moved under `pkgs/`, so `golint-rules/nocomment` is now `golint-rules/pkgs/nocomment`. The path of `cmd/orglint` is unchanged.

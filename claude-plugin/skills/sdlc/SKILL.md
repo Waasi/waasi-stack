@@ -45,7 +45,7 @@ When the user corrects you, fix the problem first. Then propose a check that wou
 
 1. A type or structure change that makes the mistake impossible
 2. An existing linter setting in `.golangci.yml`
-3. A custom analyzer: in `tools/` if it's specific to this repo, or in `waasi-stack/golint-rules` if every Go project should have it
+3. A custom analyzer: in `pkgs/<name>/`, run by a command in `cmd/` that `make lint` calls, if it's specific to this repo, or in `waasi-stack/golint-rules` if every Go project should have it
 4. A test
 
 In the proposal:

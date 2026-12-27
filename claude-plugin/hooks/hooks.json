@@ -1,0 +1,19 @@
+{
+  "description": "Runs make lint after every edit",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/lint-after-edit.sh"],
+            "timeout": 120,
+            "statusMessage": "Running make lint"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "waasi-stack",
+  "owner": {
+    "name": "waasi"
+  },
+  "plugins": [
+    {
+      "name": "waasi",
+      "source": "./claude-plugin",
+      "description": "Lint-after-edit hook and the agent SDLC skill: restate, build, lint, verify, turn corrections into rules"
+    }
+  ]
+}

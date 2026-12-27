@@ -1,0 +1,61 @@
+---
+name: sdlc
+description: How to work in repos built on the waasi framework. Use for any coding task (feature, bug fix, refactor, test, review feedback) in a repo that has a Makefile with lint and verify targets, a CLAUDE.md and a FEATURES.md. Covers restating the task, planning from evidence, fixing lint, verifying before done, and turning corrections into checks.
+---
+
+# Agent SDLC
+
+Follow these steps in order for every coding task.
+
+## 1. Restate the task
+
+Before changing code, say in your own words what you will change and what done looks like. If anything is unclear, ask before you start.
+
+## 2. Read the project's context
+
+Read `CLAUDE.md` and the parts of `FEATURES.md` that relate to the task.
+
+## 3. Plan from evidence
+
+Base the plan on something concrete: a reproduction, a failing test or a prototype. Don't plan from guesses. For a bug, reproduce it first.
+
+## 4. Fix lint at the root
+
+`make lint` runs after every edit, and its errors come back to you. Fix the root cause before continuing. Never silence a rule with `nolint` unless the user approves it.
+
+## 5. Write code that needs no comments
+
+Don't write comments in Go code. Express intent through names, types, small functions and tests. A non-obvious reason may stay as a `// WHY: ...` note.
+
+## 6. Verify before saying it's done
+
+1. Run `make verify`.
+2. Confirm that this run wrote its output to `evidence/`.
+3. Summarize that evidence in your final message.
+
+If `make verify` fails or writes no evidence, the work isn't done. Say so.
+
+## 7. Never bypass a check
+
+Never commit with `--no-verify`. Never edit hooks or CI to get past a check. If a check looks wrong, tell the user.
+
+## 8. Turn corrections into checks
+
+When the user corrects you, fix the problem first. Then propose a check that would have caught it, using the strongest option that works:
+
+1. A type or structure change that makes the mistake impossible
+2. An existing linter setting in `.golangci.yml`
+3. A custom analyzer: in `tools/` if it's specific to this repo, or in `waasi-stack/golint-rules` if every Go project should have it
+4. A test
+
+In the proposal:
+
+- Ask whether the check is repo-specific or shared.
+- Show what it catches and what it allows, with tests.
+- Write an error message that says how to fix the root cause.
+
+Add nothing until the user approves.
+
+## 9. Keep FEATURES.md current
+
+If `FEATURES.md` is missing something you used or built, propose an update.

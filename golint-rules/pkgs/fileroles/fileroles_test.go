@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/fileroles"
+	"github.com/waasi/wastack/golint-rules/pkgs/fileroles"
 )
 
 func TestAnalyzer(t *testing.T) {

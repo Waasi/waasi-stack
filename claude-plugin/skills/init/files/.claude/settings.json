@@ -10,14 +10,14 @@
     ]
   },
   "extraKnownMarketplaces": {
-    "waasi-stack": {
+    "wastack": {
       "source": {
         "source": "github",
-        "repo": "waasi/waasi-stack"
+        "repo": "waasi/wastack"
       }
     }
   },
   "enabledPlugins": {
-    "waasi@waasi-stack": true
+    "wastack@wastack": true
   }
 }

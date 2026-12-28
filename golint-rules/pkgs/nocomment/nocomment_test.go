@@ -5,7 +5,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/nocomment"
+	"github.com/waasi/wastack/golint-rules/pkgs/nocomment"
 )
 
 func TestAnalyzer(t *testing.T) {

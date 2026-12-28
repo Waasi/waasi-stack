@@ -1,4 +1,4 @@
-module github.com/waasi/waasi-stack/golint-rules
+module github.com/waasi/wastack/golint-rules
 
 go 1.27.5
 

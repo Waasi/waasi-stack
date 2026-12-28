@@ -1,22 +1,22 @@
 ---
 name: go
-description: Add the waasi Go lint rules, golangci-lint settings, Renovate and Go CI workflow to a project already set up with /waasi:init. Use only when the user asks for it or accepts the offer at the end of /waasi:init.
+description: Add the wastack Go lint rules, golangci-lint settings, Renovate and Go CI workflow to a project already set up with /wastack:init. Use only when the user asks for it or accepts the offer at the end of /wastack:init.
 allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/copy-files.sh" go)
 ---
 
-# Add the Go parts of the waasi stack
+# Add the Go parts of wastack
 
 Follow these steps in order. Don't commit anything. Don't change the project's Go code.
 
 ## 1. Check the project
 
 - There must be a `go.mod` at the repository root. If there isn't, change nothing and stop. If it's in a subfolder, say where, and that these rules only support a module at the root. If the project will be a Go project, tell the user to run `go mod init <module>` first.
-- The project must already have the general parts: a `Makefile` with a `setup` target, and `.githooks/`. If it doesn't, change nothing, tell the user to run `/waasi:init` first, and stop.
+- The project must already have the general parts: a `Makefile` with a `setup` target, and `.githooks/`. If it doesn't, change nothing, tell the user to run `/wastack:init` first, and stop.
 
 ## 2. Add the lint command
 
 ```sh
-go get -tool github.com/waasi/waasi-stack/golint-rules/cmd/orglint@latest
+go get -tool github.com/waasi/wastack/golint-rules/cmd/orglint@latest
 ```
 
 Skip this if `go.mod` already lists `orglint` as a tool.

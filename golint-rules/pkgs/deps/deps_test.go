@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/deps"
+	"github.com/waasi/wastack/golint-rules/pkgs/deps"
 )
 
 func TestDefaultAllowsOnlyInterfaces(t *testing.T) {

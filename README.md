@@ -1,4 +1,4 @@
-# waasi-stack
+# wastack
 
 Configs and skills for projects that are built with AI coding agents. It gives every project the same git hooks, checks and agent instructions, so mistakes are caught by checks instead of by review. Go projects can also add shared lint rules, a project structure and CI.
 
@@ -8,7 +8,7 @@ Configs and skills for projects that are built with AI coding agents. It gives e
 | Folder | What it is |
 |---|---|
 | [`golint-rules/`](golint-rules) | Shared Go lint rules, run with the `orglint` command |
-| [`claude-plugin/`](claude-plugin) | The `waasi` plugin for Claude Code: a lint hook, and the `/waasi:init`, `/waasi:go` and `/waasi:sdlc` skills |
+| [`claude-plugin/`](claude-plugin) | The `wastack` plugin for Claude Code: a lint hook, and the `/wastack:init`, `/wastack:go` and `/wastack:sdlc` skills |
 | [`.github/workflows/commit-check.yml`](.github/workflows/commit-check.yml) | The CI workflow that checks commit messages and PR titles, in any project |
 | [`.github/workflows/go-ci.yml`](.github/workflows/go-ci.yml) | The CI workflow that lints and verifies Go projects |
 
@@ -19,13 +19,13 @@ You need `git`, `make` and [Claude Code](https://claude.com/claude-code). The Go
 In a new or existing git repository, install the plugin. For a new Go project, run `go mod init` first.
 
 ```sh
-claude plugin marketplace add waasi/waasi-stack
-claude plugin install waasi@waasi-stack --scope project
+claude plugin marketplace add waasi/wastack
+claude plugin install wastack@wastack --scope project
 ```
 
-Open Claude Code in the project and run `/waasi:init`. It adds git hooks, `make lint` and `make verify`, a commit check in CI, and agent instructions. `make lint` runs the linter your project already uses. Init merges files you already have instead of replacing them, and it doesn't commit anything, so you can review the changes first.
+Open Claude Code in the project and run `/wastack:init`. It adds git hooks, `make lint` and `make verify`, a commit check in CI, and agent instructions. `make lint` runs the linter your project already uses. Init merges files you already have instead of replacing them, and it doesn't commit anything, so you can review the changes first.
 
-In a Go project, it then offers the Go parts: the lint rules, golangci-lint and Renovate settings, and the Go CI workflow. You can also add them later with `/waasi:go`.
+In a Go project, it then offers the Go parts: the lint rules, golangci-lint and Renovate settings, and the Go CI workflow. You can also add them later with `/wastack:go`.
 
 Then make it yours:
 
@@ -35,6 +35,15 @@ Then make it yours:
 4. In a Go project, turn on [Renovate](https://docs.renovatebot.com) to get rule updates as pull requests.
 
 After cloning a project that's already set up, run `make setup` to turn on its git hooks.
+
+### Moving from waasi-stack
+
+This project used to be called `waasi-stack`. In a project that used the old name:
+
+1. In `.github/workflows/`, call `waasi/wastack` instead of `waasi/waasi-stack`. GitHub doesn't redirect workflow calls, so CI fails until you do.
+2. Add `.github/workflows/commits.yml` from [the init files](claude-plugin/skills/init/files/.github/workflows/commits.yml). `go-ci.yml` no longer checks commit messages.
+3. In `.claude/settings.json`, rename the marketplace and plugin to `wastack` and `wastack@wastack`, and the repo to `waasi/wastack`.
+4. In a Go project, switch `orglint` to its new path, as shown in the [changelog](golint-rules/CHANGELOG.md), and update the package name in `renovate.json`.
 
 ## Go project structure
 
@@ -75,18 +84,18 @@ Each message says how to fix the problem. See the [changelog](golint-rules/CHANG
 
 ## Working with agents
 
-Projects enable the `waasi` plugin in `.claude/settings.json`. If Claude Code doesn't load it, install it from the project folder:
+Projects enable the `wastack` plugin in `.claude/settings.json`. If Claude Code doesn't load it, install it from the project folder:
 
 ```sh
-claude plugin marketplace add waasi/waasi-stack
-claude plugin install waasi@waasi-stack --scope project
+claude plugin marketplace add waasi/wastack
+claude plugin install wastack@wastack --scope project
 ```
 
 The plugin does three things:
 
-- **Sets up projects** with `/waasi:init` and `/waasi:go`.
+- **Sets up projects** with `/wastack:init` and `/wastack:go`.
 - **Lints after every edit** and sends any errors back to the agent.
-- **Adds the `/waasi:sdlc` skill**, which has agents restate the task, plan from evidence, fix lint at the root, and run `make verify` before they say work is done.
+- **Adds the `/wastack:sdlc` skill**, which has agents restate the task, plan from evidence, fix lint at the root, and run `make verify` before they say work is done.
 
 When an agent gets something wrong, correct it and ask for a check that would have caught it. It should propose one and wait for your approval. Checks for one project stay in that project. Checks for every project go in `golint-rules/`.
 

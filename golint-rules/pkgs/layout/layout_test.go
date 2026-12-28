@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis/analysistest"
 
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/layout"
+	"github.com/waasi/wastack/golint-rules/pkgs/layout"
 )
 
 func TestWithEdges(t *testing.T) {

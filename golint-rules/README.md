@@ -1,13 +1,13 @@
 # golint-rules
 
-Analyzers that enforce how waasi Go projects are structured and written. The `orglint` command runs all of them. The [main README](../README.md#lint-rules) lists what each rule enforces.
+Analyzers that enforce how Go projects are structured and written. The `orglint` command runs all of them. The [main README](../README.md#go-lint-rules) lists what each rule enforces.
 
 ## Build your own linter
 
 A tool for one kind of project can bundle these analyzers with its settings preset, so its users don't pass any flags:
 
 ```sh
-go get github.com/waasi/waasi-stack/golint-rules@latest
+go get github.com/waasi/wastack/golint-rules@latest
 ```
 
 ```go
@@ -16,12 +16,12 @@ package main
 import (
 	"golang.org/x/tools/go/analysis/multichecker"
 
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/contracts"
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/deps"
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/fileroles"
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/layout"
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/nocomment"
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/nosleep"
+	"github.com/waasi/wastack/golint-rules/pkgs/contracts"
+	"github.com/waasi/wastack/golint-rules/pkgs/deps"
+	"github.com/waasi/wastack/golint-rules/pkgs/fileroles"
+	"github.com/waasi/wastack/golint-rules/pkgs/layout"
+	"github.com/waasi/wastack/golint-rules/pkgs/nocomment"
+	"github.com/waasi/wastack/golint-rules/pkgs/nosleep"
 )
 
 func main() {

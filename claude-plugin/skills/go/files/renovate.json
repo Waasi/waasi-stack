@@ -6,7 +6,7 @@
   "packageRules": [
     {
       "matchManagers": ["gomod"],
-      "matchPackageNames": ["github.com/waasi/waasi-stack/golint-rules"],
+      "matchPackageNames": ["github.com/waasi/wastack/golint-rules"],
       "groupName": "golint-rules",
       "enabled": true
     }

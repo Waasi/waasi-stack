@@ -6,4 +6,4 @@ on:
 
 jobs:
   commits:
-    uses: waasi/waasi-stack/.github/workflows/commit-check.yml@v1
+    uses: waasi/wastack/.github/workflows/commit-check.yml@v1

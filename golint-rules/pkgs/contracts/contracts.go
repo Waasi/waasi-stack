@@ -6,7 +6,7 @@ import (
 
 	"golang.org/x/tools/go/analysis"
 
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/utils"
+	"github.com/waasi/wastack/golint-rules/pkgs/utils"
 )
 
 func run(pass *analysis.Pass) (any, error) {

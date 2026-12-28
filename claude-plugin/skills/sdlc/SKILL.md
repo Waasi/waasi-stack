@@ -1,6 +1,6 @@
 ---
 name: sdlc
-description: How to work in repos built on the waasi framework. Use for any coding task (feature, bug fix, refactor, test, review feedback) in a repo that has a Makefile with lint and verify targets, a CLAUDE.md and a FEATURES.md. Covers restating the task, planning from evidence, fixing lint, verifying before done, and turning corrections into checks.
+description: How to work in repos built with wastack. Use for any coding task (feature, bug fix, refactor, test, review feedback) in a repo that has a Makefile with lint and verify targets, a CLAUDE.md and a FEATURES.md. Covers restating the task, planning from evidence, fixing lint, verifying before done, and turning corrections into checks.
 ---
 
 # Agent SDLC
@@ -47,7 +47,7 @@ When the user corrects you, fix the problem first. Then propose a check that wou
 
 1. A type or structure change that makes the mistake impossible
 2. A setting in the linter the project already uses
-3. A custom lint rule that `make lint` runs. In Go, write an analyzer: in `pkgs/<name>/`, run by a command in `cmd/`, if it's specific to this repo, or in `waasi-stack/golint-rules` if every Go project should have it
+3. A custom lint rule that `make lint` runs. In Go, write an analyzer: in `pkgs/<name>/`, run by a command in `cmd/`, if it's specific to this repo, or in `wastack/golint-rules` if every Go project should have it
 4. A test
 
 In the proposal:

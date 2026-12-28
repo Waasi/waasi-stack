@@ -3,8 +3,8 @@ package main
 import (
 	"golang.org/x/tools/go/analysis/multichecker"
 
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/deps"
-	"github.com/waasi/waasi-stack/golint-rules/pkgs/layout"
+	"github.com/waasi/wastack/golint-rules/pkgs/deps"
+	"github.com/waasi/wastack/golint-rules/pkgs/layout"
 )
 
 func main() {

@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.5.0
+
+Breaking: the module moved from `github.com/waasi/waasi-stack/golint-rules` to `github.com/waasi/wastack/golint-rules`. The rules are unchanged. Versions up to v0.4.0 keep the old path.
+
+- Update imports of the analyzer packages to the new path.
+- In projects that run `orglint` as a tool, switch to the new path:
+
+  ```sh
+  go get -tool github.com/waasi/waasi-stack/golint-rules/cmd/orglint@none
+  go get -tool github.com/waasi/wastack/golint-rules/cmd/orglint@latest
+  go mod tidy
+  ```
+
 ## v0.4.0
 
 - `layout.SetEdges` and `deps.SetAllow`: new. Linters that bundle these analyzers can preset the edge folders and allowed `Deps` types in code. The flags still work and replace the presets. See the [README](README.md).

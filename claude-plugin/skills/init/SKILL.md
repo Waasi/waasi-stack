@@ -1,11 +1,11 @@
 ---
 name: init
-description: Add the waasi stack to a project in any language, new or existing. Sets up git hooks, lint and verify commands, a commit check in CI, Claude Code settings and agent instructions.
+description: Add wastack to a project in any language, new or existing. Sets up git hooks, lint and verify commands, a commit check in CI, Claude Code settings and agent instructions.
 disable-model-invocation: true
-allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/copy-files.sh" init), Skill(waasi:go)
+allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/copy-files.sh" init), Skill(wastack:go)
 ---
 
-# Add the waasi stack to this project
+# Add wastack to this project
 
 Follow these steps in order. Don't commit anything. Don't change the project's source code.
 
@@ -63,4 +63,4 @@ Tell the user:
 
 ## 8. Offer the Go parts
 
-Only if there's a `go.mod` at the repository root and it doesn't list `orglint` as a tool, ask once: "This is a Go project. Add the Go lint rules and CI too? (recommended)" On yes, use the `waasi:go` skill. On no, say they can run `/waasi:go` later, and stop.
+Only if there's a `go.mod` at the repository root and it doesn't list `orglint` as a tool, ask once: "This is a Go project. Add the Go lint rules and CI too? (recommended)" On yes, use the `wastack:go` skill. On no, say they can run `/wastack:go` later, and stop.

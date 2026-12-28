@@ -11,3 +11,7 @@
 ## Layout
 
 _Fill in for this project: the main directories and what belongs in each._
+
+## Lessons from review
+
+_Problems that reviews keep finding and no check can catch. One line each, with an example. Empty until there are some._

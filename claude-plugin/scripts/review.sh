@@ -1,6 +1,8 @@
 #!/bin/sh
 
 reviewer='wastack:pr-reviewer'
+quality_bar=$(dirname "$0")/../skills/sdlc/quality.md
+finding_start='^[[:space:]*-]*\['
 
 block() {
 	printf '%s\n' "$1" >&2
@@ -11,8 +13,6 @@ command -v jq >/dev/null 2>&1 || {
 	[ "$1" = gate ] && block 'The pre-push review check needs jq. Ask the user to install it.'
 	exit 0
 }
-
-input=$(cat)
 
 field() {
 	printf '%s' "$input" | jq -r "$1 // empty"
@@ -35,38 +35,205 @@ reason() {
 	awk '/^#+ Confidence score:/ { on = 1; next } /^#/ { on = 0 } on && NF'
 }
 
+new_findings() {
+	grep -E "$finding_start(critical|major|minor)\]"
+}
+
 findings() {
-	grep -E '^[[:space:]*-]*\[(critical|major|minor)\]'
+	grep -E "$finding_start(critical|major|minor|open|escalated)\]"
+}
+
+with_status() {
+	grep -E "$finding_start($1)\]"
+}
+
+locations() {
+	sed -nE 's/^[^`]*`([^`]+)`.*/\1/p'
+}
+
+has_line() {
+	grep -Fxq -- "$1"
+}
+
+previous_review() {
+	for ref in origin/HEAD origin/main origin/master; do
+		base=$(git -C "$1" rev-parse --verify --quiet "$ref^{commit}") && break
+	done
+	git -C "$1" rev-list HEAD ${base:+"^$base"} | while IFS= read -r commit; do
+		[ -s "$2/$commit.md" ] && printf '%s\n' "$commit" && break
+	done
+}
+
+changed_since() {
+	case $3 in
+	*:[0-9]*) file=${3%:*} line=${3##*:} ;;
+	*) file=$3 line='' ;;
+	esac
+	git -C "$1" diff --no-ext-diff --no-color -U3 "$2" "$4" -- ":(top,literal)$file" |
+		awk -v line="${line%%[!0-9]*}" '
+			/^@@ / {
+				split(substr($3, 2), range, ",")
+				count = range[2] == "" ? 1 : range[2]
+				if (line == "" || count == 0 || (line >= range[1] + 0 && line < range[1] + count)) found = 1
+			}
+			END { exit !found }'
+}
+
+round_context() {
+	cat <<EOF
+
+If you were asked to review commits, this is a verification round, not a new review.
+Previous report: $dir/$previous.md
+Commits since that report: $previous..$head
+Declined findings, with the reasons to check:
+$(cat "$dir/$previous.declined" 2>/dev/null || echo 'None.')
+EOF
 }
 
 start() {
 	is_reviewer || exit 0
 	cwd=$(field .cwd)
 	dir=$(review_dir "$cwd") || exit 0
+	head=$(git -C "$cwd" rev-parse --verify --quiet HEAD) || head=''
+	previous=''
+	[ -z "$head" ] || previous=$(previous_review "$cwd" "$dir")
 	mkdir -p "$dir"
-	git -C "$cwd" rev-parse HEAD >"$dir/.pending-$(field .agent_id)"
+	printf '%s\n%s\n' "$head" "$previous" >"$dir/.pending-$(field .agent_id)"
+	{
+		quality
+		[ -z "$previous" ] || round_context
+	} | jq -Rs '{hookSpecificOutput: {hookEventName: "SubagentStart", additionalContext: .}}'
 }
 
-record() {
-	is_reviewer || exit 0
-	dir=$(review_dir "$(field .cwd)") || exit 0
-	pending=$dir/.pending-$(field .agent_id)
-	[ -f "$pending" ] || exit 0
-	report=$(field '.tool_input.message // .last_assistant_message')
-	if ! printf '%s\n' "$report" | grep -Eq '^#+ Confidence score: [1-5]/5'; then
-		[ "$(field .stop_hook_active)" = true ] && exit 0
-		block 'The report has no "### Confidence score: N/5" heading. Send the whole report again in the required format.'
-	fi
+previous_problems() {
+	before=$(cat "$dir/$previous.md")
+	statuses=$(printf '%s\n' "$report" | with_status 'resolved|declined|open|escalated' | locations)
+	kept=$(printf '%s\n' "$report" | with_status 'resolved|escalated' | locations)
+	was_declined=$(printf '%s\n' "$before" | with_status declined | locations)
+	declines=$(sed -nE 's/^- `([^`]+)`: .*/\1/p' "$dir/$previous.declined" 2>/dev/null)
+
+	expected=$(
+		printf '%s\n' "$before" | findings | locations
+		printf '%s\n' "$was_declined"
+	)
+	printf '%s\n' "$expected" | sed '/^$/d' | sort | uniq -c | while read -r count location; do
+		actual=$(printf '%s\n' "$statuses" | grep -Fxc -- "$location")
+		[ "$actual" -ge "$count" ] ||
+			printf '%s\n' "- \`$location\` is in the previous report. Give it a status in \"Previous findings\", with the same location."
+	done
+	printf '%s\n' "$before" | with_status escalated | locations | while IFS= read -r location; do
+		printf '%s\n' "$kept" | has_line "$location" ||
+			printf '%s\n' "- \`$location\` was escalated. It stays [escalated] until it is [resolved]."
+	done
+	printf '%s\n' "$report" | with_status declined | locations | while IFS= read -r location; do
+		printf '%s\n%s\n' "$declines" "$was_declined" | has_line "$location" ||
+			printf '%s\n' "- \`$location\` was not declined by the author. Mark it [resolved] or [open]."
+	done
+	printf '%s\n' "$report" | new_findings | with_status minor | locations | while IFS= read -r location; do
+		changed_since "$cwd" "$previous" "$location" "$head" ||
+			printf '%s\n' "- \`$location\` did not change since the previous report, so it can't get a new minor finding. Drop it, or point at the changed line that causes it."
+	done
+}
+
+report_problems() {
 	if [ "$(printf '%s\n' "$report" | score)" = 5 ]; then
 		[ -z "$(printf '%s\n' "$report" | findings)" ]
 	else
 		[ -n "$(printf '%s\n' "$report" | findings)" ]
-	fi || {
-		[ "$(field .stop_hook_active)" = true ] ||
-			block 'The score and the findings disagree. 5/5 means no findings, and any lower score needs at least one, written as "**[critical|major|minor] `file:line`: problem**". Send the whole corrected report again.'
-	}
-	printf '%s\n' "$report" >"$dir/$(cat "$pending").md"
+	fi || printf '%s\n' '- The score and the findings disagree. 5/5 means nothing is open, and any lower score needs at least one new, [open] or [escalated] finding.'
+	printf '%s\n' "$report" | new_findings | grep -Ev "$finding_start(critical|major|minor)\] \[[a-z0-9-]+\] \`[^\`]+\`" | while IFS= read -r line; do
+		printf '%s\n' "- This finding needs a category and a location, as in **[minor] [missing-test] \`file:line\`: problem**: $line"
+	done
+	[ -z "$previous" ] || previous_problems
+}
+
+keep_earlier_report() {
+	[ -e "$dir/$head.md" ] || return 0
+	n=1
+	while [ -e "$dir/$head.$n.md" ]; do n=$((n + 1)); done
+	mv "$dir/$head.md" "$dir/$head.$n.md"
+	[ ! -e "$dir/$head.declined" ] || mv "$dir/$head.declined" "$dir/$head.$n.declined"
+}
+
+record() {
+	is_reviewer || exit 0
+	cwd=$(field .cwd)
+	dir=$(review_dir "$cwd") || exit 0
+	pending=$dir/.pending-$(field .agent_id)
+	[ -f "$pending" ] || exit 0
+	report=$(field '.tool_input.message // .last_assistant_message')
+	head=$(sed -n 1p "$pending")
+	previous=$(sed -n 2p "$pending")
+	if printf '%s\n' "$report" | grep -Eq '^#+ Plan review'; then
+		rm -f "$pending"
+		exit 0
+	fi
+	if printf '%s\n' "$report" | grep -Eq '^#+ Confidence score: [1-5]/5'; then
+		problems=$(report_problems)
+	else
+		problems='- It has no "### Confidence score: N/5" heading, or "### Plan review" if you were asked to review a plan.'
+	fi
+	if [ -n "$problems" ]; then
+		[ "$(field .stop_hook_active)" = true ] && exit 0
+		block "The report can't be saved:
+$problems
+Correct it and send the whole report again."
+	fi
+	[ -n "$head" ] || exit 0
+	keep_earlier_report
+	printf '%s\n' "$report" >"$dir/$head.md"
 	rm -f "$pending"
+}
+
+decline() {
+	location=$1 reason=$2
+	[ -n "$location" ] && [ -n "$reason" ] || block 'Usage: review.sh decline <file:line> <reason that points to evidence>'
+	dir=$(review_dir .) || block 'This is not a git repository.'
+	previous=$(previous_review . "$dir")
+	[ -n "$previous" ] || block 'There is no review of this change yet.'
+	open=$(findings <"$dir/$previous.md")
+	printf '%s\n' "$open" | locations | has_line "$location" ||
+		block "No open finding at $location. Open findings:
+$open"
+	! printf '%s\n' "$open" | with_status escalated | locations | has_line "$location" ||
+		block 'The reviewer already rejected this decline. Ask the user.'
+	declines=$dir/$previous.declined
+	! grep -Fq -- "- \`$location\`: " "$declines" 2>/dev/null || block "$location is already declined."
+	printf '%s\n' "- \`$location\`: $(printf '%s' "$reason" | tr '\n' ' ')" >>"$declines"
+	echo "Declined $location. The next review accepts or escalates it."
+}
+
+recurring() {
+	threshold=${1:-${WASTACK_RECURRING_REVIEWS:-3}}
+	dir=$(review_dir .) || block 'This is not a git repository.'
+	repeated=$(
+		for saved in "$dir"/*.md; do
+			[ -f "$saved" ] || continue
+			new_findings <"$saved" | sed -nE "s/$finding_start[a-z]+\] \[([a-z0-9-]+)\].*/\1/p" | sort -u |
+				while IFS= read -r category; do
+					[ -e "$dir/.settled-$category" ] && [ ! "$saved" -nt "$dir/.settled-$category" ] || printf '%s\n' "$category"
+				done
+		done | sort | uniq -c | awk -v threshold="$threshold" '$1 >= threshold { print $2, $1 }'
+	)
+	[ -n "$repeated" ] || {
+		echo "No category appears in $threshold or more reviews."
+		return
+	}
+	printf '%s\n' "$repeated" | while read -r category count; do
+		printf '%s: %s reviews\n' "$category" "$count"
+		cat "$dir"/*.md | new_findings | grep -F "] [$category] "
+	done
+}
+
+quality() {
+	cat "$quality_bar"
+}
+
+settle() {
+	printf '%s\n' "$1" | grep -Eq '^[a-z0-9-]+$' || block 'Usage: review.sh settle <category>'
+	dir=$(review_dir .) || block 'This is not a git repository.'
+	mkdir -p "$dir"
+	touch "$dir/.settled-$1"
 }
 
 readonly_git() {
@@ -118,12 +285,22 @@ Why: $(reason <"$review")
 Open findings:
 $open
 
-Fix every finding, commit, and run the pr-reviewer agent again. If you think a finding is wrong, or can't fix it, stop and ask the user. The full review is in $review"
+Fix every finding in a new commit, or decline it with evidence as the sdlc skill describes, then run the pr-reviewer agent again. If a finding is escalated, or you can't fix it, stop and ask the user. The full review is in $review"
 }
 
 case $1 in
-start) start ;;
-record) record ;;
-readonly) readonly_git ;;
-gate) gate ;;
+decline | recurring | settle | quality)
+	command=$1
+	shift
+	"$command" "${1:-}" "${2:-}"
+	;;
+start | record | readonly | gate)
+	input=$(cat)
+	case $1 in
+	start) start ;;
+	record) record ;;
+	readonly) readonly_git ;;
+	gate) gate ;;
+	esac
+	;;
 esac

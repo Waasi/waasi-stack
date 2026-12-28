@@ -1,6 +1,7 @@
 ---
 name: sdlc
-description: How to work in repos built with wastack. Use for any coding task (feature, bug fix, refactor, test, review feedback) in a repo that has a Makefile with lint and verify targets, a CLAUDE.md and a FEATURES.md. Covers restating the task, planning from evidence, fixing lint, verifying before done, and turning corrections into checks.
+description: How to work in repos built with wastack. Use for any coding task (feature, bug fix, refactor, test, review feedback) in a repo that has a Makefile with lint and verify targets, a CLAUDE.md and a FEATURES.md. Covers restating the task, planning from evidence, plan review, writing tests first, fixing lint, verifying before done, pre-push review, and turning corrections and repeated findings into checks.
+allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" quality), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" decline *), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" recurring), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" settle *)
 ---
 
 # Agent SDLC
@@ -13,7 +14,7 @@ Before changing code, say in your own words what you will change and what done l
 
 ## 2. Trace the code first
 
-Read `CLAUDE.md` and the parts of `FEATURES.md` that relate to the task. Then, before your first edit, trace how the code works today and tell the user:
+Read `CLAUDE.md`, including its "Lessons from review", and the parts of `FEATURES.md` that relate to the task. Then, before your first edit, trace how the code works today and tell the user:
 
 - the files and functions involved
 - who calls them, and what the change means for each caller
@@ -21,19 +22,36 @@ Read `CLAUDE.md` and the parts of `FEATURES.md` that relate to the task. Then, b
 
 If something looks odd, check the git history for why before you change it.
 
-## 3. Plan from evidence
+## 3. Plan, and get the plan reviewed
 
-Base the plan on something concrete: a reproduction, a failing test or a prototype. Don't plan from guesses. For a bug, reproduce it first.
+Your code will be judged by the quality bar, so print it, then plan and write to it:
 
-## 4. Fix lint at the root
+```sh
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" quality
+```
+
+Base the plan on something concrete: a reproduction, a failing test or a prototype. Don't plan from guesses. For a bug, reproduce it first. Write a short plan with:
+
+- the approach, and the callers it affects
+- edge cases: the inputs and states that could break each change, and how each is handled and tested
+- the tests to add
+- for a large task, the steps to split it into. Commit and review each one on its own
+
+Give the task and the plan to the `wastack:pr-reviewer` agent and ask for a plan review. Resolve every critical and major concern before your first edit. If you disagree with one, ask the user. This review doesn't replace the one in step 8.
+
+## 4. Write the tests first
+
+For every behavior you add or change, write a test, see it fail for the right reason, then write the code that makes it pass.
+
+## 5. Fix lint at the root
 
 `make lint` runs after every edit, and its errors come back to you. Fix the root cause before continuing. Never silence a rule, for example with `nolint` or `eslint-disable`, unless the user approves it.
 
-## 5. Write code that needs no comments
+## 6. Write code that needs no comments
 
 Don't write comments in code, in any language, even if lint doesn't check for them. Express intent through names, types, small functions and tests. A non-obvious reason may stay as a `WHY: ...` note.
 
-## 6. Verify before saying it's done
+## 7. Verify before saying it's done
 
 1. Run `make verify`.
 2. Confirm that this run wrote its output to `evidence/`.
@@ -41,23 +59,31 @@ Don't write comments in code, in any language, even if lint doesn't check for th
 
 If `make verify` fails or writes no evidence, the work isn't done. Say so.
 
-## 7. Get a review before pushing
+## 8. Get a review before pushing
 
 1. Commit, then run `make lint` and `make verify`.
-2. Run the `wastack:pr-reviewer` agent. Give it only the task as you restated it and the commit range, such as `origin/main...HEAD`. Wait for its report.
-3. Tell the user the score, why, and the findings.
-4. Fix every finding, minor ones included, then commit and run the review again. Repeat until it scores 5/5 with no findings. Never push before that: a hook blocks it.
-5. If you think a finding is wrong, can't fix it, or still have findings after three reviews, stop and ask the user.
-6. If a finding could happen again, propose a check for it (step 9).
-7. Run `git push` as its own command. Put the summary, score, reason and diagram in the PR description.
+2. Check your own diff against the quality bar, above all where it touches existing code, and fix what you find.
+3. Run the `wastack:pr-reviewer` agent. Give it only the task as you restated it and the full commit range, such as `origin/main...HEAD`. Wait for its report.
+4. Tell the user the score, why, and the findings.
+5. Fix every finding, minor ones included, in new commits. Don't amend or rebase: the review would start over.
+6. If a finding is wrong, decline it with a reason that points to evidence:
 
-## 8. Never bypass a check
+   ```sh
+   sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" decline 'path/file.go:12' 'The caller already validates this: handlers/user/new.go:14'
+   ```
+
+7. Run the review again, the same way. A hook gives the reviewer the previous report, the commits since and your declines, so it verifies those instead of starting over. Repeat until it scores 5/5 with nothing open. Never push before that: a hook blocks it.
+8. Stop and ask the user if a decline is escalated, if you can't fix a finding, or if findings are still open after three reviews, verification rounds included. Don't argue an escalated decline again.
+9. Look for repeated findings (step 11).
+10. Run `git push` as its own command. Put the summary, score, reason, diagram and every accepted decline with its reason in the PR description.
+
+## 9. Never bypass a check
 
 Never commit with `--no-verify`. Never edit hooks or CI to get past a check. If a check looks wrong, tell the user.
 
 Write each commit message as one line, `type(scope)!: description`, at most 72 characters, with no body or trailers, such as `feat(handlers): add user resource`.
 
-## 9. Turn corrections into checks
+## 10. Turn corrections into checks
 
 When the user corrects you, fix the problem first. Then propose a check that would have caught it, using the strongest option that works:
 
@@ -74,6 +100,21 @@ In the proposal:
 
 Add nothing until the user approves.
 
-## 10. Keep FEATURES.md current
+## 11. Learn from repeated findings
+
+After each review, list the categories found in at least 3 reviews in this repo:
+
+```sh
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" recurring
+```
+
+For each category, read the findings it lists and find what they share. Skip it if a check or lesson already covers it.
+
+- **If a tool can catch it**, propose a check, as in step 10.
+- **If it takes judgment**, propose one line with an example for "Lessons from review" in `CLAUDE.md`. If a check now covers an old lesson, propose removing that lesson.
+
+Add nothing until the user approves. Once they approve or reject a proposal, run the same script with `settle <category>`, so only later findings count.
+
+## 12. Keep FEATURES.md current
 
 If `FEATURES.md` is missing something you used or built, propose an update.

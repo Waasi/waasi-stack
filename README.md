@@ -91,12 +91,15 @@ claude plugin marketplace add waasi/wastack
 claude plugin install wastack@wastack --scope project
 ```
 
-The plugin does four things:
+The plugin does five things:
 
 - **Sets up projects** with `/wastack:init` and `/wastack:go`.
 - **Lints after every edit** and sends any errors back to the agent.
-- **Requires a review before agents push.** A separate `pr-reviewer` agent, which can't edit files, reviews the commits and gives a score, the reason for it and any findings. `git push` from Claude Code is blocked until a review of the latest commit has no findings. Pushing from your own terminal isn't affected. This needs [jq](https://jqlang.org).
-- **Adds the `/wastack:sdlc` skill**, which has agents restate the task, plan from evidence, fix lint at the root, and run `make verify` before they say work is done.
+- **Requires a review before agents push.** A separate `pr-reviewer` agent, which can't edit files, reviews the commits and gives a score, the reason for it and any findings. `git push` from Claude Code is blocked until a review of the latest commit has nothing open. Later rounds verify the fixes instead of starting over, and the agent can decline a finding with evidence, which the reviewer accepts or escalates to you. Pushing from your own terminal isn't affected. This needs [jq](https://jqlang.org).
+- **Adds the `/wastack:sdlc` skill**, which has agents restate the task, get their plan reviewed, write tests first, fix lint at the root, and run `make verify` before they say work is done.
+- **Learns from reviews.** When the same category of finding appears in 3 reviews, the agent proposes a check, or a line in `CLAUDE.md` if no check can catch it. Set `WASTACK_RECURRING_REVIEWS` to change the 3.
+
+The agent and the reviewer share one [quality bar](claude-plugin/skills/sdlc/quality.md).
 
 When an agent gets something wrong, correct it and ask for a check that would have caught it. It should propose one and wait for your approval. Checks for one project stay in that project. Checks for every project go in `golint-rules/`.
 
@@ -110,9 +113,10 @@ go test ./...
 go run ./cmd/orglint ./...
 ```
 
-Validate the plugin from the repo root:
+Test the review hooks and validate the plugin from the repo root:
 
 ```sh
+sh tests/review_test.sh
 claude plugin validate ./claude-plugin
 ```
 

@@ -1,5 +1,6 @@
 # Working in this repo
 
+- For every coding task, load the `wastack:sdlc` skill first and follow it.
 - Restate the task in your own words before changing code.
 - Run `make lint` after changes and fix every error.
 - Run `make verify` before saying work is done, and attach the `evidence/` output to PRs.

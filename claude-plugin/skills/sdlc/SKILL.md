@@ -11,9 +11,15 @@ Follow these steps in order for every coding task.
 
 Before changing code, say in your own words what you will change and what done looks like. If anything is unclear, ask before you start.
 
-## 2. Read the project's context
+## 2. Trace the code first
 
-Read `CLAUDE.md` and the parts of `FEATURES.md` that relate to the task.
+Read `CLAUDE.md` and the parts of `FEATURES.md` that relate to the task. Then, before your first edit, trace how the code works today and tell the user:
+
+- the files and functions involved
+- who calls them, and what the change means for each caller
+- an existing example in the repo to follow, if there is one
+
+If something looks odd, check the git history for why before you change it.
 
 ## 3. Plan from evidence
 

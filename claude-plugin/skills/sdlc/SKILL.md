@@ -41,13 +41,23 @@ Don't write comments in code, in any language, even if lint doesn't check for th
 
 If `make verify` fails or writes no evidence, the work isn't done. Say so.
 
-## 7. Never bypass a check
+## 7. Get a review before pushing
+
+1. Commit, then run `make lint` and `make verify`.
+2. Run the `wastack:pr-reviewer` agent. Give it only the task as you restated it and the commit range, such as `origin/main...HEAD`. Wait for its report.
+3. Tell the user the score, why, and the findings.
+4. Fix every finding, minor ones included, then commit and run the review again. Repeat until it scores 5/5 with no findings. Never push before that: a hook blocks it.
+5. If you think a finding is wrong, can't fix it, or still have findings after three reviews, stop and ask the user.
+6. If a finding could happen again, propose a check for it (step 9).
+7. Run `git push` as its own command. Put the summary, score, reason and diagram in the PR description.
+
+## 8. Never bypass a check
 
 Never commit with `--no-verify`. Never edit hooks or CI to get past a check. If a check looks wrong, tell the user.
 
 Write each commit message as one line, `type(scope)!: description`, at most 72 characters, with no body or trailers, such as `feat(handlers): add user resource`.
 
-## 8. Turn corrections into checks
+## 9. Turn corrections into checks
 
 When the user corrects you, fix the problem first. Then propose a check that would have caught it, using the strongest option that works:
 
@@ -64,6 +74,6 @@ In the proposal:
 
 Add nothing until the user approves.
 
-## 9. Keep FEATURES.md current
+## 10. Keep FEATURES.md current
 
 If `FEATURES.md` is missing something you used or built, propose an update.

@@ -8,13 +8,13 @@ Configs and skills for projects that are built with AI coding agents. It gives e
 | Folder | What it is |
 |---|---|
 | [`golint-rules/`](golint-rules) | Shared Go lint rules, run with the `orglint` command |
-| [`claude-plugin/`](claude-plugin) | The `wastack` plugin for Claude Code: a lint hook, and the `/wastack:init`, `/wastack:go` and `/wastack:sdlc` skills |
+| [`claude-plugin/`](claude-plugin) | The `wastack` plugin for Claude Code: a lint hook, a pre-push review, and the `/wastack:init`, `/wastack:go` and `/wastack:sdlc` skills |
 | [`.github/workflows/commit-check.yml`](.github/workflows/commit-check.yml) | The CI workflow that checks commit messages and PR titles, in any project |
 | [`.github/workflows/go-ci.yml`](.github/workflows/go-ci.yml) | The CI workflow that lints and verifies Go projects |
 
 ## Set up a project
 
-You need `git`, `make` and [Claude Code](https://claude.com/claude-code). The Go parts also need Go 1.27.5 or later and [golangci-lint](https://golangci-lint.run) v2.16.0 or later.
+You need `git`, `make`, [jq](https://jqlang.org) and [Claude Code](https://claude.com/claude-code). The Go parts also need Go 1.27.5 or later and [golangci-lint](https://golangci-lint.run) v2.16.0 or later.
 
 In a new or existing git repository, install the plugin. For a new Go project, run `go mod init` first.
 
@@ -91,10 +91,11 @@ claude plugin marketplace add waasi/wastack
 claude plugin install wastack@wastack --scope project
 ```
 
-The plugin does three things:
+The plugin does four things:
 
 - **Sets up projects** with `/wastack:init` and `/wastack:go`.
 - **Lints after every edit** and sends any errors back to the agent.
+- **Requires a review before agents push.** A separate `pr-reviewer` agent, which can't edit files, reviews the commits and gives a score, the reason for it and any findings. `git push` from Claude Code is blocked until a review of the latest commit has no findings. Pushing from your own terminal isn't affected. This needs [jq](https://jqlang.org).
 - **Adds the `/wastack:sdlc` skill**, which has agents restate the task, plan from evidence, fix lint at the root, and run `make verify` before they say work is done.
 
 When an agent gets something wrong, correct it and ask for a check that would have caught it. It should propose one and wait for your approval. Checks for one project stay in that project. Checks for every project go in `golint-rules/`.

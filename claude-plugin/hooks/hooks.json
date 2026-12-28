@@ -1,5 +1,5 @@
 {
-  "description": "Runs make lint after every edit",
+  "description": "Runs make lint after every edit, and requires a review before git push",
   "hooks": {
     "PostToolUse": [
       {
@@ -11,6 +11,64 @@
             "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/lint-after-edit.sh"],
             "timeout": 120,
             "statusMessage": "Running make lint"
+          }
+        ]
+      },
+      {
+        "matcher": "SubagentHandback",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/review.sh", "record"],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/review.sh", "readonly"],
+            "timeout": 30
+          },
+          {
+            "type": "command",
+            "if": "Bash(git *)",
+            "command": "sh",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/review.sh", "gate"],
+            "timeout": 30,
+            "statusMessage": "Checking for a review"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "matcher": "^wastack:pr-reviewer$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/review.sh", "start"],
+            "timeout": 30
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^wastack:pr-reviewer$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/review.sh", "record"],
+            "timeout": 30
           }
         ]
       }

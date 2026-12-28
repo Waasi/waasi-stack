@@ -1,47 +1,42 @@
 # waasi-stack
 
-A starting point for Go projects that are built with AI coding agents. It gives every project the same structure, lint rules, CI and agent instructions, so mistakes are caught by checks instead of by review.
+Configs and skills for projects that are built with AI coding agents. It gives every project the same git hooks, checks and agent instructions, so mistakes are caught by checks instead of by review. Go projects can also add shared lint rules, a project structure and CI.
 
 > [!WARNING]
 > This project is experimental. The structure, lint rules and setup can change in breaking ways between versions, so read the [changelog](golint-rules/CHANGELOG.md) before you update.
 
 | Folder | What it is |
 |---|---|
-| [`golint-rules/`](golint-rules) | Shared lint rules, run with the `orglint` command |
-| [`claude-plugin/`](claude-plugin) | The `waasi` plugin for Claude Code: a lint hook, and the `/waasi:init` and `/waasi:sdlc` skills |
-| [`.github/workflows/go-ci.yml`](.github/workflows/go-ci.yml) | The CI workflow that projects call |
+| [`golint-rules/`](golint-rules) | Shared Go lint rules, run with the `orglint` command |
+| [`claude-plugin/`](claude-plugin) | The `waasi` plugin for Claude Code: a lint hook, and the `/waasi:init`, `/waasi:go` and `/waasi:sdlc` skills |
+| [`.github/workflows/commit-check.yml`](.github/workflows/commit-check.yml) | The CI workflow that checks commit messages and PR titles, in any project |
+| [`.github/workflows/go-ci.yml`](.github/workflows/go-ci.yml) | The CI workflow that lints and verifies Go projects |
 
 ## Set up a project
 
-You need Go 1.27.5 or later, `make`, [golangci-lint](https://golangci-lint.run) v2.16.0 or later, and [Claude Code](https://claude.com/claude-code).
+You need `git`, `make` and [Claude Code](https://claude.com/claude-code). The Go parts also need Go 1.27.5 or later and [golangci-lint](https://golangci-lint.run) v2.16.0 or later.
 
-For a new project, start with an empty module:
-
-```sh
-mkdir <project> && cd <project>
-git init -b main
-go mod init github.com/<you>/<project>
-```
-
-Then, in a new or existing project, install the plugin:
+In a new or existing git repository, install the plugin. For a new Go project, run `go mod init` first.
 
 ```sh
 claude plugin marketplace add waasi/waasi-stack
 claude plugin install waasi@waasi-stack --scope project
 ```
 
-Open Claude Code in the project and run `/waasi:init`. It adds the lint rules, git hooks, CI workflow and agent instructions. It merges files you already have instead of replacing them, and it doesn't commit anything, so you can review the changes first.
+Open Claude Code in the project and run `/waasi:init`. It adds git hooks, `make lint` and `make verify`, a commit check in CI, and agent instructions. `make lint` runs the linter your project already uses. Init merges files you already have instead of replacing them, and it doesn't commit anything, so you can review the changes first.
+
+In a Go project, it then offers the Go parts: the lint rules, golangci-lint and Renovate settings, and the Go CI workflow. You can also add them later with `/waasi:go`.
 
 Then make it yours:
 
-1. Write `verify/verify.sh`, make it executable, and have it save its output to `evidence/`. CI fails without it.
+1. Write `verify/verify.sh`, make it executable, and have it save its output to `evidence/`. `make verify` fails without it, and so does the Go CI workflow.
 2. Check the Layout section of `CLAUDE.md` and replace the example in `FEATURES.md`.
-3. Require the CI check in GitHub's branch protection. Local hooks can be skipped, so CI is the real gate.
-4. Turn on [Renovate](https://docs.renovatebot.com) to get rule updates as pull requests.
+3. Require the CI checks in GitHub's branch protection. Local hooks can be skipped, so CI is the real gate.
+4. In a Go project, turn on [Renovate](https://docs.renovatebot.com) to get rule updates as pull requests.
 
 After cloning a project that's already set up, run `make setup` to turn on its git hooks.
 
-## Project structure
+## Go project structure
 
 ```text
 cmd/<name>/       main packages, which build Deps and wire everything together
@@ -63,7 +58,7 @@ List the edge folders in the project's Makefile, as `EDGES := <folder>,<folder>`
 | `pkgs/models` | `pkgs/utils` |
 | `pkgs/utils` | nothing else in the project |
 
-## Lint rules
+## Go lint rules
 
 `make lint` runs golangci-lint, then `orglint` with these rules:
 
@@ -89,7 +84,7 @@ claude plugin install waasi@waasi-stack --scope project
 
 The plugin does three things:
 
-- **Sets up projects** with `/waasi:init`.
+- **Sets up projects** with `/waasi:init` and `/waasi:go`.
 - **Lints after every edit** and sends any errors back to the agent.
 - **Adds the `/waasi:sdlc` skill**, which has agents restate the task, plan from evidence, fix lint at the root, and run `make verify` before they say work is done.
 
@@ -117,7 +112,7 @@ Each part is released separately:
 |---|---|
 | Lint rules | Add a changelog entry, then tag `golint-rules/vX.Y.Z` |
 | Plugin | Raise `version` in `claude-plugin/.claude-plugin/plugin.json` and push to `main`. Projects that are already set up keep their files |
-| CI workflow | Move the `v1` tag. This changes CI for every project at once |
+| CI workflows | Move the `v1` tag. This changes CI for every project at once |
 
 Never move a `golint-rules` tag once it's pushed, because Go caches module versions. Release a new version instead.
 

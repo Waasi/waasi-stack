@@ -21,11 +21,11 @@ Base the plan on something concrete: a reproduction, a failing test or a prototy
 
 ## 4. Fix lint at the root
 
-`make lint` runs after every edit, and its errors come back to you. Fix the root cause before continuing. Never silence a rule with `nolint` unless the user approves it.
+`make lint` runs after every edit, and its errors come back to you. Fix the root cause before continuing. Never silence a rule, for example with `nolint` or `eslint-disable`, unless the user approves it.
 
 ## 5. Write code that needs no comments
 
-Don't write comments in Go code. Express intent through names, types, small functions and tests. A non-obvious reason may stay as a `// WHY: ...` note.
+Don't write comments in code, in any language, even if lint doesn't check for them. Express intent through names, types, small functions and tests. A non-obvious reason may stay as a `WHY: ...` note.
 
 ## 6. Verify before saying it's done
 
@@ -46,8 +46,8 @@ Write each commit message as one line, `type(scope)!: description`, at most 72 c
 When the user corrects you, fix the problem first. Then propose a check that would have caught it, using the strongest option that works:
 
 1. A type or structure change that makes the mistake impossible
-2. An existing linter setting in `.golangci.yml`
-3. A custom analyzer: in `pkgs/<name>/`, run by a command in `cmd/` that `make lint` calls, if it's specific to this repo, or in `waasi-stack/golint-rules` if every Go project should have it
+2. A setting in the linter the project already uses
+3. A custom lint rule that `make lint` runs. In Go, write an analyzer: in `pkgs/<name>/`, run by a command in `cmd/`, if it's specific to this repo, or in `waasi-stack/golint-rules` if every Go project should have it
 4. A test
 
 In the proposal:

@@ -1,0 +1,9 @@
+name: commits
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+jobs:
+  commits:
+    uses: waasi/waasi-stack/.github/workflows/commit-check.yml@v1

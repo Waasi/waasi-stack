@@ -1,13 +1,8 @@
 #!/bin/sh
 set -eu
 
-source=$(cd "$(dirname "$0")/../files" && pwd)
+source=$(cd "$(dirname "$0")/../skills/$1/files" && pwd)
 target=$(git rev-parse --show-toplevel)
-
-[ -f "$target/go.mod" ] || {
-	echo "no go.mod in $target: run go mod init first" >&2
-	exit 1
-}
 
 cd "$source"
 find . -type f | sed 's|^\./||' | LC_ALL=C sort | while IFS= read -r file; do

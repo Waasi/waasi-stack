@@ -1,78 +1,66 @@
 ---
 name: init
-description: Add the waasi stack to a Go project, new or existing. Sets up lint rules, git hooks, CI, Claude Code settings and agent instructions.
+description: Add the waasi stack to a project in any language, new or existing. Sets up git hooks, lint and verify commands, a commit check in CI, Claude Code settings and agent instructions.
 disable-model-invocation: true
-allowed-tools: Bash(sh "${CLAUDE_SKILL_DIR}/scripts/copy-files.sh")
+allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/copy-files.sh" init), Skill(waasi:go)
 ---
 
 # Add the waasi stack to this project
 
-Follow these steps in order. Don't commit anything. Don't change the project's Go code.
+Follow these steps in order. Don't commit anything. Don't change the project's source code.
 
 ## 1. Check the project
 
 - It must be a git repository. If it isn't, stop and tell the user to run `git init`.
-- It must be a Go project, with a `go.mod` at the repository root. If there isn't one, change nothing and stop:
-  - **The repository is empty, or has Go files**: tell the user to run `go mod init <module>`, then `/waasi:init` again.
-  - **`go.mod` is in a subfolder**: say where it is, and that the stack only supports a module at the root.
-  - **It's a project in another language**: say that the stack only supports Go. Don't suggest `go mod init`.
 - Run `git status --short`. If there are uncommitted changes, tell the user and ask whether to continue, so they can tell your changes from theirs.
 - Run `git config core.hooksPath` and look for hooks in `.git/hooks` that don't end in `.sample`. If the project already has its own hooks, ask before replacing them.
-- Read the project's `Makefile`, `CLAUDE.md` and CI workflows, if it has them, and look at its folders.
+- Read the project's `Makefile`, `CLAUDE.md`, package scripts and CI workflows, if it has them. Find its language and the command it uses to lint.
 
-## 2. Add the lint command
-
-```sh
-go get -tool github.com/waasi/waasi-stack/golint-rules/cmd/orglint@latest
-```
-
-Skip this if `go.mod` already lists `orglint` as a tool.
-
-## 3. Copy the files
+## 2. Copy the files
 
 ```sh
-sh "${CLAUDE_SKILL_DIR}/scripts/copy-files.sh"
+sh "${CLAUDE_PLUGIN_ROOT}/scripts/copy-files.sh" init
 ```
 
 It creates the files the project doesn't have and never changes one that exists. It prints `created`, `same` or `merge` for each file, and our version of each one marked `merge`.
 
-## 4. Merge the files marked `merge`
+## 3. Merge the files marked `merge`
 
 Compare each one with our version, which the script printed. Add what's missing and keep everything the project already has. If the two conflict, ask the user. If nothing is missing, leave the file alone.
 
-- **`Makefile`**: keep every target. Add our `setup`, `lint` and `verify` exactly as printed if they're missing. If `lint` exists, keep its commands and add the `orglint` one.
+- **`Makefile`**: keep every target. Add our `setup`, `lint` and `verify` exactly as printed if they're missing.
 - **`.gitignore`**: add the missing lines.
 - **`CLAUDE.md`**: add the missing rules. Don't repeat a rule the project already states in other words.
 - **`.claude/settings.json`**: add the missing keys and list entries.
-- **`.golangci.yml`**: keep the project's settings and enable the missing linters.
 - **`.githooks/`**: keep what the project's hooks do and add our checks.
-- **`.github/workflows/ci.yml`**: keep the project's jobs and add ours, with its `pull_request` types.
-- **`renovate.json`**: add our package rule.
+- **`.github/workflows/commits.yml`**: keep the project's jobs and add ours, with its `pull_request` types.
 - **`README.md`**: add only the setup and command notes that are missing.
 - **`FEATURES.md`**: keep it as it is.
 
-## 5. Set the layout rule
+## 4. Connect lint and CI
 
-`orglint` expects Go code under `cmd/`, `types/` and `pkgs/`. Pick the case that fits:
+- If `make lint` still prints "no linter set up yet" and the project has a lint command, make `lint` run that command.
+- If the project has no linter, leave the message there and tell the user. Offer to help choose one. Don't pick one yourself.
+- If the project has a CI workflow, make sure it runs `make lint` after it installs its tools, without running the same lint command twice. Add `make verify` only if `verify/verify.sh` exists. If it doesn't, CI would start failing, so tell the user to add that step once they have the script. If it has none, tell the user that only commit messages are checked in CI.
 
-- **The project's own linter already checks its folder layout**: run `orglint` with `-layout=false`, and remove `EDGES` from the `Makefile`.
-- **There is Go code in other folders at the root**: ask the user whether those folders are where outside input enters. List the ones they confirm in `EDGES`, separated by commas. Don't decide this yourself.
-- **Otherwise**: leave `EDGES` empty.
-
-## 6. Describe the project
+## 5. Describe the project
 
 If `CLAUDE.md` still has the Layout placeholder, replace it with one line per main folder, based on what's there. If the project has no code yet, leave the placeholder. Put the project's name in `README.md` if it was just created.
 
-## 7. Turn on the hooks and lint
+## 6. Turn on the hooks and lint
 
 Run `make setup`, then `make lint`.
 
 If `make lint` reports problems in code that was already there, don't fix them and don't loosen the rules. Count them by rule, tell the user, and ask how to proceed. Mention that the pre-commit hook blocks commits until lint passes.
 
-## 8. Report
+## 7. Report
 
 Tell the user:
 
 - which files you created, which you merged and what you added to each
-- whether `make lint` passes
-- what's left for them: if there's no `verify/verify.sh`, CI fails until there is one, so offer to write it with them. It must run the real program and save its output to `evidence/`. They should also require the CI check in GitHub's branch protection, and replace the example in `FEATURES.md`.
+- what `make lint` runs, and whether it passes
+- what's left for them: if there's no `verify/verify.sh`, `make verify` fails until there is one, so offer to write it with them. It must run the real program and save its output to `evidence/`. They should also require the CI checks in GitHub's branch protection, and replace the example in `FEATURES.md`.
+
+## 8. Offer the Go parts
+
+Only if there's a `go.mod` at the repository root and it doesn't list `orglint` as a tool, ask once: "This is a Go project. Add the Go lint rules and CI too? (recommended)" On yes, use the `waasi:go` skill. On no, say they can run `/waasi:go` later, and stop.

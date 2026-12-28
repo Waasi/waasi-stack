@@ -6,9 +6,9 @@
 make setup
 ```
 
-This turns on the pre-commit hook. Linting needs [golangci-lint](https://golangci-lint.run) v2.
+This turns on the pre-commit hook.
 
 ## Commands
 
-- `make lint`: runs golangci-lint and the shared waasi rules. List the folders at the repo root where outside input enters in `EDGES` in the Makefile, as `EDGES := <folder>,<folder>`.
+- `make lint`: runs this project's linter
 - `make verify`: runs this project's `verify/verify.sh`

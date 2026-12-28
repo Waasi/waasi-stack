@@ -9,11 +9,6 @@ block() {
 	exit 2
 }
 
-command -v jq >/dev/null 2>&1 || {
-	[ "$1" = gate ] && block 'The pre-push review check needs jq. Ask the user to install it.'
-	exit 0
-}
-
 field() {
 	printf '%s' "$input" | jq -r "$1 // empty"
 }
@@ -110,6 +105,8 @@ previous_problems() {
 	statuses=$(printf '%s\n' "$report" | with_status 'resolved|declined|open|escalated' | locations)
 	kept=$(printf '%s\n' "$report" | with_status 'resolved|escalated' | locations)
 	was_declined=$(printf '%s\n' "$before" | with_status declined | locations)
+	was_escalated=$(printf '%s\n' "$before" | with_status escalated | locations)
+	answered=$(printf '%s\n' "$report" | with_status 'resolved|declined|escalated' | locations)
 	declines=$(sed -nE 's/^- `([^`]+)`: .*/\1/p' "$dir/$previous.declined" 2>/dev/null)
 
 	expected=$(
@@ -121,9 +118,17 @@ previous_problems() {
 		[ "$actual" -ge "$count" ] ||
 			printf '%s\n' "- \`$location\` is in the previous report. Give it a status in \"Previous findings\", with the same location."
 	done
-	printf '%s\n' "$before" | with_status escalated | locations | while IFS= read -r location; do
+	printf '%s\n' "$was_escalated" | sed '/^$/d' | while IFS= read -r location; do
 		printf '%s\n' "$kept" | has_line "$location" ||
 			printf '%s\n' "- \`$location\` was escalated. It stays [escalated] until it is [resolved]."
+	done
+	printf '%s\n' "$declines" | sed '/^$/d' | while IFS= read -r location; do
+		printf '%s\n' "$answered" | has_line "$location" ||
+			printf '%s\n' "- \`$location\` was declined by the author. Mark it [declined] if the reason holds, [escalated] if it doesn't, or [resolved]."
+	done
+	printf '%s\n' "$report" | with_status escalated | locations | while IFS= read -r location; do
+		printf '%s\n%s\n' "$declines" "$was_escalated" | has_line "$location" ||
+			printf '%s\n' "- \`$location\` was not declined by the author, so it can't be escalated. Mark it [resolved] or [open]."
 	done
 	printf '%s\n' "$report" | with_status declined | locations | while IFS= read -r location; do
 		printf '%s\n%s\n' "$declines" "$was_declined" | has_line "$location" ||
@@ -203,16 +208,21 @@ $open"
 	echo "Declined $location. The next review accepts or escalates it."
 }
 
+unsettled_findings() {
+	new_findings <"$1" | while IFS= read -r line; do
+		category=$(printf '%s\n' "$line" | sed -nE "s/$finding_start[a-z]+\] \[([a-z0-9-]+)\].*/\1/p")
+		[ -n "$category" ] || continue
+		[ -e "$dir/.settled-$category" ] && [ ! "$1" -nt "$dir/.settled-$category" ] ||
+			printf '%s %s\n' "$category" "$line"
+	done
+}
+
 recurring() {
 	threshold=${1:-${WASTACK_RECURRING_REVIEWS:-3}}
 	dir=$(review_dir .) || block 'This is not a git repository.'
 	repeated=$(
 		for saved in "$dir"/*.md; do
-			[ -f "$saved" ] || continue
-			new_findings <"$saved" | sed -nE "s/$finding_start[a-z]+\] \[([a-z0-9-]+)\].*/\1/p" | sort -u |
-				while IFS= read -r category; do
-					[ -e "$dir/.settled-$category" ] && [ ! "$saved" -nt "$dir/.settled-$category" ] || printf '%s\n' "$category"
-				done
+			[ ! -f "$saved" ] || unsettled_findings "$saved" | cut -d ' ' -f 1 | sort -u
 		done | sort | uniq -c | awk -v threshold="$threshold" '$1 >= threshold { print $2, $1 }'
 	)
 	[ -n "$repeated" ] || {
@@ -221,7 +231,9 @@ recurring() {
 	}
 	printf '%s\n' "$repeated" | while read -r category count; do
 		printf '%s: %s reviews\n' "$category" "$count"
-		cat "$dir"/*.md | new_findings | grep -F "] [$category] "
+		for saved in "$dir"/*.md; do
+			unsettled_findings "$saved" | sed -n "s/^$category //p"
+		done
 	done
 }
 
@@ -295,6 +307,10 @@ decline | recurring | settle | quality)
 	"$command" "${1:-}" "${2:-}"
 	;;
 start | record | readonly | gate)
+	command -v jq >/dev/null 2>&1 || {
+		[ "$1" = gate ] && block 'The pre-push review check needs jq. Ask the user to install it.'
+		exit 0
+	}
 	input=$(cat)
 	case $1 in
 	start) start ;;

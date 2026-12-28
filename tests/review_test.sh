@@ -84,6 +84,7 @@ test_first_and_second_round() {
 	expect 'round 2 is a verification round' 0 'verification round' start
 	expect 'dropping a previous finding is rejected' 2 'b.txt:2' record "$(report 5 '' 'No findings.')"
 	expect 'open finding with score 5 is rejected' 2 'disagree' record "$(report 5 "$open" 'No findings.')"
+	expect 'escalated without a decline is rejected' 2 'was not declined' record "$(report 4 "$escalated" 'No findings.')"
 	expect 'declined without a decline is rejected' 2 'was not declined' record "$(report 5 "$declined" 'No findings.')"
 	expect 'minor on an unchanged file is rejected' 2 'did not change' record "$(report 4 "$resolved" '**[minor] [naming] `b.txt:1`: x**')"
 	expect 'minor on unchanged lines is rejected' 2 'did not change' record "$(report 4 "$resolved" '**[minor] [naming] `a.txt:2`: x**')"
@@ -132,6 +133,7 @@ test_escalated_decline() {
 	round "$(report 4 '' "$minor")"
 	cli decline b.txt:2 'nonsense' >/dev/null
 	start >/dev/null
+	expect 'a decline must be accepted or escalated' 2 'was declined by the author' record "$(report 4 "$open" 'No findings.')"
 	expect 'escalated decline with score 5 is rejected' 2 'disagree' record "$(report 5 "$escalated" 'No findings.')"
 	expect 'escalated decline is recorded' 0 '' record "$(report 4 "$escalated" 'No findings.')"
 	expect 'push stays blocked' 2 'escalated' gate
@@ -159,6 +161,17 @@ No concerns.'
 	expect 'a plan review does not open the gate' 2 'Run the pr-reviewer agent' gate
 }
 
+test_without_jq() {
+	new_repo
+	round "$(report 4 '' "$minor")"
+	mkdir "$root/no-jq"
+	for tool in sh bash git sed grep cat tr dirname awk; do ln -s "$(command -v "$tool")" "$root/no-jq/$tool"; done
+	expect 'quality works without jq' 0 'unchecked-error' env PATH="$root/no-jq" "$shell" "$script" quality
+	PATH=$root/no-jq cli decline b.txt:2 'validated in a.txt:3' >/dev/null
+	expect 'decline works without jq' 0 'validated in a.txt:3' cat "$repo/.git/agent-review/$(git -C "$repo" rev-parse HEAD).declined"
+	expect 'push is blocked without jq' 2 'needs jq' env PATH="$root/no-jq" "$shell" "$script" gate
+}
+
 test_recurring_categories() {
 	new_repo
 	round "$(report 4 '' "$minor")"
@@ -174,9 +187,16 @@ test_recurring_categories() {
 	expect 'the threshold is a setting' 0 'No category' env WASTACK_RECURRING_REVIEWS=4 sh -c "cd '$repo' && $shell '$script' recurring </dev/null"
 	expect 'a category can be settled' 0 '' cli settle missing-test
 	expect 'a settled category starts counting again' 0 'No category' cli recurring
+	for n in 4 5 6; do
+		echo "$n" >>"$repo/b.txt"
+		commit "c$n"
+		round "$(report 4 "**[resolved] [minor] [missing-test] \`b.txt:$n\`: x**" "**[minor] [missing-test] \`b.txt:$((n + 1))\`: x**")"
+	done
+	expect 'later findings are listed' 0 'b.txt:7' cli recurring
+	if printf '%s' "$output" | grep -q 'b.txt:4'; then fail 'settled findings are not listed'; else pass 'settled findings are not listed'; fi
 }
 
-for test in test_first_and_second_round test_minor_findings_need_a_change test_accepted_decline test_escalated_decline test_new_change_and_plan_review test_recurring_categories; do
+for test in test_first_and_second_round test_minor_findings_need_a_change test_accepted_decline test_escalated_decline test_new_change_and_plan_review test_without_jq test_recurring_categories; do
 	"$test" >"$root/$test.log" 2>&1 &
 done
 wait

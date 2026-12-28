@@ -125,6 +125,10 @@ Each part is released separately:
 
 Never move a `golint-rules` tag once it's pushed, because Go caches module versions. Release a new version instead.
 
+## Acknowledgements
+
+wastack is heavily inspired by [pstack](https://github.com/cursor/plugins/tree/main/pstack), [poteto](https://x.com/poteto)'s set of skills for doing rigorous engineering work with AI agents.
+
 ## License
 
 [MIT](LICENSE)

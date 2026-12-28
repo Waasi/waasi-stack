@@ -20,6 +20,30 @@ jobs:
       GOPRIVATE: github.com/waasi/*
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Check commit messages and PR title
+        if: ${{ github.event_name == 'pull_request' }}
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          if [ ! -f .githooks/commit-msg ]; then
+            echo "::error::.githooks/commit-msg is missing. Copy it from waasi-stack/go-template."
+            exit 1
+          fi
+          commits=$(git rev-list --reverse "$BASE_SHA..$HEAD_SHA")
+          message=$(mktemp)
+          failed=0
+          for commit in $commits; do
+            git log -1 --format=%B "$commit" > "$message"
+            sh .githooks/commit-msg "$message" || { echo "::error::Reword commit $commit"; failed=1; }
+          done
+          printf '%s\n' "$PR_TITLE" > "$message"
+          sh .githooks/commit-msg "$message" || { echo "::error::Fix the PR title"; failed=1; }
+          exit "$failed"
 
       - uses: actions/setup-go@v6
         with:

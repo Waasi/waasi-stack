@@ -39,6 +39,8 @@ If `make verify` fails or writes no evidence, the work isn't done. Say so.
 
 Never commit with `--no-verify`. Never edit hooks or CI to get past a check. If a check looks wrong, tell the user.
 
+Write each commit message as one line, `type(scope)!: description`, at most 72 characters, with no body or trailers, such as `feat(handlers): add user resource`.
+
 ## 8. Turn corrections into checks
 
 When the user corrects you, fix the problem first. Then propose a check that would have caught it, using the strongest option that works:

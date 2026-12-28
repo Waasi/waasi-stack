@@ -1,0 +1,32 @@
+#!/bin/sh
+
+types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+max_length=72
+
+message=$(sed -e '/^# -* >8 -*$/,$d' -e '/^#/d' -e 's/[[:space:]]*$//' "$1" | sed '/./,$!d')
+length=$(printf '%s' "$message" | LC_ALL=C tr -d '\200-\277' | wc -c | tr -d ' ')
+
+reject() {
+	cat >&2 <<EOF
+Commit message rejected: $1
+
+$message
+
+Write exactly one line, with no body or trailers:
+  Format:  type(scope)!: description   (scope and ! are optional)
+  Types:   $(printf '%s' "$types" | sed 's/|/, /g')
+  Length:  at most $max_length characters
+  Example: feat(handlers): add user resource
+EOF
+	exit 1
+}
+
+case $message in
+*'
+'*) reject 'it has more than one line.' ;;
+esac
+
+printf '%s\n' "$message" | grep -Eq "^($types)(\([^()[:space:]]+\))?!?: [^[:space:]]" ||
+	reject 'it does not match the format or uses an unknown type.'
+
+[ "$length" -le "$max_length" ] || reject "it is $length characters long."

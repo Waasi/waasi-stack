@@ -1,6 +1,6 @@
 {
   "name": "waasi",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Runs lint after every edit and defines how agents work in waasi repos",
   "author": {
     "name": "waasi"

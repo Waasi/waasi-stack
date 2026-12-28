@@ -35,7 +35,7 @@ jobs:
         run: |
           rule=$(mktemp)
           gh api -H "Accept: application/vnd.github.raw+json" \
-            "repos/$RULE_REPOSITORY/contents/go-template/.githooks/commit-msg?ref=$RULE_SHA" > "$rule"
+            "repos/$RULE_REPOSITORY/contents/claude-plugin/skills/init/files/.githooks/commit-msg?ref=$RULE_SHA" > "$rule"
           commits=$(git rev-list --reverse "$BASE_SHA..$HEAD_SHA")
           message=$(mktemp)
           failed=0

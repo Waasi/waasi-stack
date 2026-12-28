@@ -3,35 +3,43 @@
 A starting point for Go projects that are built with AI coding agents. It gives every project the same structure, lint rules, CI and agent instructions, so mistakes are caught by checks instead of by review.
 
 > [!WARNING]
-> This project is experimental. The structure, lint rules and template can change in breaking ways between versions, so read the [changelog](golint-rules/CHANGELOG.md) before you update.
+> This project is experimental. The structure, lint rules and setup can change in breaking ways between versions, so read the [changelog](golint-rules/CHANGELOG.md) before you update.
 
 | Folder | What it is |
 |---|---|
-| [`go-template/`](go-template) | The template new projects are created from |
 | [`golint-rules/`](golint-rules) | Shared lint rules, run with the `orglint` command |
-| [`claude-plugin/`](claude-plugin) | The `waasi` plugin for Claude Code: a lint hook and the `/waasi:sdlc` skill |
+| [`claude-plugin/`](claude-plugin) | The `waasi` plugin for Claude Code: a lint hook, and the `/waasi:init` and `/waasi:sdlc` skills |
 | [`.github/workflows/go-ci.yml`](.github/workflows/go-ci.yml) | The CI workflow that projects call |
 
-## Create a project
+## Set up a project
 
-You need Go 1.27.5 or later, `make` and [golangci-lint](https://golangci-lint.run) v2.16.0 or later.
+You need Go 1.27.5 or later, `make`, [golangci-lint](https://golangci-lint.run) v2.16.0 or later, and [Claude Code](https://claude.com/claude-code).
+
+For a new project, start with an empty module:
 
 ```sh
-go run golang.org/x/tools/cmd/gonew@latest github.com/waasi/waasi-stack/go-template@latest github.com/<you>/<project>
-cd <project>
+mkdir <project> && cd <project>
 git init -b main
-make setup
+go mod init github.com/<you>/<project>
 ```
 
-`make setup` turns on the pre-commit hook, which runs `make lint`.
+Then, in a new or existing project, install the plugin:
+
+```sh
+claude plugin marketplace add waasi/waasi-stack
+claude plugin install waasi@waasi-stack --scope project
+```
+
+Open Claude Code in the project and run `/waasi:init`. It adds the lint rules, git hooks, CI workflow and agent instructions. It merges files you already have instead of replacing them, and it doesn't commit anything, so you can review the changes first.
 
 Then make it yours:
 
 1. Write `verify/verify.sh`, make it executable, and have it save its output to `evidence/`. CI fails without it.
-2. Fill in the Layout section of `CLAUDE.md` and replace the example in `FEATURES.md`.
-3. Check that `LICENSE` is the one you want. It's copied from this repo.
-4. Require the CI check in GitHub's branch protection. Local hooks can be skipped, so CI is the real gate.
-5. Turn on [Renovate](https://docs.renovatebot.com) to get rule updates as pull requests.
+2. Check the Layout section of `CLAUDE.md` and replace the example in `FEATURES.md`.
+3. Require the CI check in GitHub's branch protection. Local hooks can be skipped, so CI is the real gate.
+4. Turn on [Renovate](https://docs.renovatebot.com) to get rule updates as pull requests.
+
+After cloning a project that's already set up, run `make setup` to turn on its git hooks.
 
 ## Project structure
 
@@ -79,8 +87,9 @@ claude plugin marketplace add waasi/waasi-stack
 claude plugin install waasi@waasi-stack --scope project
 ```
 
-The plugin does two things:
+The plugin does three things:
 
+- **Sets up projects** with `/waasi:init`.
 - **Lints after every edit** and sends any errors back to the agent.
 - **Adds the `/waasi:sdlc` skill**, which has agents restate the task, plan from evidence, fix lint at the root, and run `make verify` before they say work is done.
 
@@ -107,11 +116,10 @@ Each part is released separately:
 | Part | How to release it |
 |---|---|
 | Lint rules | Add a changelog entry, then tag `golint-rules/vX.Y.Z` |
-| Template | Tag `go-template/vX.Y.Z`. Existing projects don't get template changes |
-| Plugin | Raise `version` in `claude-plugin/.claude-plugin/plugin.json` and push to `main` |
+| Plugin | Raise `version` in `claude-plugin/.claude-plugin/plugin.json` and push to `main`. Projects that are already set up keep their files |
 | CI workflow | Move the `v1` tag. This changes CI for every project at once |
 
-Never move a `golint-rules` or `go-template` tag once it's pushed, because Go caches module versions. Release a new version instead.
+Never move a `golint-rules` tag once it's pushed, because Go caches module versions. Release a new version instead.
 
 ## License
 

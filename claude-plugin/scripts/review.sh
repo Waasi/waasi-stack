@@ -113,9 +113,8 @@ previous_problems() {
 		printf '%s\n' "$before" | findings | locations
 		printf '%s\n' "$was_declined"
 	)
-	printf '%s\n' "$expected" | sed '/^$/d' | sort | uniq -c | while read -r count location; do
-		actual=$(printf '%s\n' "$statuses" | grep -Fxc -- "$location")
-		[ "$actual" -ge "$count" ] ||
+	printf '%s\n' "$expected" | sed '/^$/d' | sort -u | while IFS= read -r location; do
+		printf '%s\n' "$statuses" | has_line "$location" ||
 			printf '%s\n' "- \`$location\` is in the previous report. Give it a status in \"Previous findings\", with the same location."
 	done
 	printf '%s\n' "$was_escalated" | sed '/^$/d' | while IFS= read -r location; do
@@ -148,6 +147,9 @@ report_problems() {
 	fi || printf '%s\n' '- The score and the findings disagree. 5/5 means nothing is open, and any lower score needs at least one new, [open] or [escalated] finding.'
 	printf '%s\n' "$report" | new_findings | grep -Ev "$finding_start(critical|major|minor)\] \[[a-z0-9-]+\] \`[^\`]+\`" | while IFS= read -r line; do
 		printf '%s\n' "- This finding needs a category and a location, as in **[minor] [missing-test] \`file:line\`: problem**: $line"
+	done
+	printf '%s\n' "$report" | with_status 'critical|major|minor|open|escalated|declined' | locations | sort | uniq -d | while IFS= read -r location; do
+		printf '%s\n' "- \`$location\` has more than one finding. Merge them, or point each new one at a different line."
 	done
 	[ -z "$previous" ] || previous_problems
 }

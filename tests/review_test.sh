@@ -77,6 +77,8 @@ test_first_and_second_round() {
 	expect 'score 5 with a finding is rejected' 2 'disagree' record "$(report 5 '' "$minor")"
 	expect 'score 4 without a finding is rejected' 2 'disagree' record "$(report 4 '' 'No findings.')"
 	expect 'finding without a category is rejected' 2 'category' record "$(report 4 '' '**[minor] `b.txt:2`: no test**')"
+	expect 'two findings at one location are rejected' 2 'more than one' record "$(report 3 '' "$minor
+**[major] [logic] \`b.txt:2\`: x**")"
 	expect 'round 1 accepts a finding anywhere' 0 '' record "$(report 4 '' "$minor")"
 	expect 'push with an open finding is blocked' 2 'b.txt:2' gate
 
@@ -139,6 +141,11 @@ test_escalated_decline() {
 	expect 'push stays blocked' 2 'escalated' gate
 	expect 'an escalated finding cannot be declined again' 2 'Ask the user' cli decline b.txt:2 'please'
 	fix
+	start >/dev/null
+	expect 'a new finding cannot share an escalated location' 2 'more than one' record "$(report 3 "$escalated" '**[major] [logic] `b.txt:2`: x**')"
+	expect 'a new finding can replace a resolved one' 0 '' record "$(report 3 "$resolved" '**[major] [logic] `b.txt:2`: x**')"
+	git -C "$repo" commit -q --allow-empty -m again
+	rm "$repo/.git/agent-review/$(git -C "$repo" rev-parse HEAD~1).md"
 	start >/dev/null
 	expect 'an escalated finding stays escalated' 2 'escalated' record "$(report 4 "$open" 'No findings.')"
 }

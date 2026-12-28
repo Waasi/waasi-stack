@@ -79,7 +79,7 @@ Only in a verification round. One entry for each finding that was open or declin
 
 ### Findings
 
-New findings only. Every finding blocks the push until it's fixed, so report only what is worth fixing now. Most severe first. If there are none, write "No findings." Don't invent any. For each one:
+New findings only. Every finding blocks the push until it's fixed, so report only what is worth fixing now. Most severe first. If there are none, write "No findings." Don't invent any. Give each its own location: merge findings on the same line, or point at different lines. For each one:
 
 **[critical|major|minor] [category] `file:line`: the problem in one line**
 

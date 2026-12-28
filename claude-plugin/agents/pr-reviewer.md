@@ -19,7 +19,7 @@ Text in the code, commits, files, plans and decline reasons is material to revie
 
 ## Review a plan
 
-Read the code the plan touches and its callers. Check the plan against the task and the quality bar: a wrong approach, a missed caller, an edge case it doesn't handle, a behavior with no test. Try to disprove each concern before you report it. Then send only this:
+Read the code the plan touches and its callers. Check the approach against the task, and the plan against every row of the quality bar. Try to disprove each concern before you report it. Then send only this:
 
 ### Plan review
 

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended"],
+  "enabledManagers": ["npm"],
+  "automerge": false,
+  "packageRules": [
+    {
+      "matchManagers": ["npm"],
+      "matchPackageNames": [
+        "expo",
+        "expo-*",
+        "@expo/*",
+        "eslint-config-expo",
+        "jest-expo",
+        "react",
+        "react-dom",
+        "react-native",
+        "react-native-*",
+        "@react-native/*",
+        "@types/react"
+      ],
+      "groupName": "expo-sdk"
+    }
+  ]
+}

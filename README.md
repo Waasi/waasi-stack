@@ -1,6 +1,6 @@
 # wastack
 
-Configs and skills for projects that are built with AI coding agents. It gives every project the same git hooks, checks and agent instructions, so mistakes are caught by checks instead of by review. Go projects can also add shared lint rules, a project structure and CI.
+Configs and skills for projects that are built with AI coding agents. It gives every project the same git hooks, checks and agent instructions, so mistakes are caught by checks instead of by review. Go projects can also add shared lint rules, a project structure and CI. Expo projects can add lint rules, tests and conventions for React Native.
 
 > [!WARNING]
 > This project is experimental. The structure, lint rules and setup can change in breaking ways between versions, so read the [changelog](golint-rules/CHANGELOG.md) before you update.
@@ -8,13 +8,13 @@ Configs and skills for projects that are built with AI coding agents. It gives e
 | Folder | What it is |
 |---|---|
 | [`golint-rules/`](golint-rules) | Shared Go lint rules, run with the `orglint` command |
-| [`claude-plugin/`](claude-plugin) | The `wastack` plugin for Claude Code: a lint hook, a pre-push review, and the `/wastack:init`, `/wastack:go` and `/wastack:sdlc` skills |
+| [`claude-plugin/`](claude-plugin) | The `wastack` plugin for Claude Code: a lint hook, a pre-push review, and the `/wastack:init`, `/wastack:go`, `/wastack:rn` and `/wastack:sdlc` skills |
 | [`.github/workflows/commit-check.yml`](.github/workflows/commit-check.yml) | The CI workflow that checks commit messages and PR titles, in any project |
 | [`.github/workflows/go-ci.yml`](.github/workflows/go-ci.yml) | The CI workflow that lints and verifies Go projects |
 
 ## Set up a project
 
-You need `git`, `make`, [jq](https://jqlang.org) and [Claude Code](https://claude.com/claude-code). The Go parts also need Go 1.27.5 or later and [golangci-lint](https://golangci-lint.run) v2.16.0 or later.
+You need `git`, `make`, [jq](https://jqlang.org) and [Claude Code](https://claude.com/claude-code). The Go parts also need Go 1.27.5 or later and [golangci-lint](https://golangci-lint.run) v2.16.0 or later. The React Native parts need [Node.js](https://nodejs.org), and `make verify` needs the [Maestro CLI](https://docs.maestro.dev/maestro-cli) with a running simulator or emulator.
 
 In a new or existing git repository, install the plugin. For a new Go project, run `go mod init` first.
 
@@ -26,6 +26,8 @@ claude plugin install wastack@wastack --scope project
 Open Claude Code in the project and run `/wastack:init`. It adds git hooks, `make lint` and `make verify`, a commit check in CI, and agent instructions. `make lint` runs the linter your project already uses. Init merges files you already have instead of replacing them, and it doesn't commit anything, so you can review the changes first.
 
 In a Go project, it then offers the Go parts: the lint rules, golangci-lint and Renovate settings, and the Go CI workflow. You can also add them later with `/wastack:go`.
+
+In an [Expo](https://expo.dev) project, it offers the [React Native parts](#react-native-projects). You can also add them later with `/wastack:rn`.
 
 Then make it yours:
 
@@ -82,6 +84,27 @@ List the edge folders in the project's Makefile, as `EDGES := <folder>,<folder>`
 
 Each message says how to fix the problem. See the [changelog](golint-rules/CHANGELOG.md) for what changed in each version.
 
+## React Native projects
+
+`/wastack:rn` sets up an Expo project that uses Expo Router, TanStack Query, Clerk and NativeWind. It adds the tools and conventions, and doesn't install those libraries.
+
+| Command | What it runs |
+|---|---|
+| `make lint` | ESLint, `tsc`, a Prettier check, and Expo's check for package versions |
+| `make test` | Jest, with React Native Testing Library |
+| `make verify` | A development build on a simulator or emulator, then every [Maestro](https://maestro.dev) flow in `.maestro/`. Screenshots and recordings go to `evidence/` |
+
+It adds no CI workflow. Run `make lint` and `make test` in your own.
+
+On top of the usual ESLint plugins, lint enforces:
+
+- Features import each other only through their index file, and routes don't import API clients or TanStack Query.
+- `fetch` is only used in `src/lib/api/`, and lists in a `ScrollView` are virtualized.
+- Query keys come from a key factory.
+- No comments, except `WHY:` notes, ESLint directives and `@ts-expect-error` with a reason. Test files are skipped.
+
+The last two are rule files copied into `eslint/rules/`. Run `/wastack:rn` again to compare them with the latest version. The other conventions are in the project's `CLAUDE.md`.
+
 ## Working with agents
 
 Projects enable the `wastack` plugin in `.claude/settings.json`. If Claude Code doesn't load it, install it from the project folder:
@@ -93,7 +116,7 @@ claude plugin install wastack@wastack --scope project
 
 The plugin does five things:
 
-- **Sets up projects** with `/wastack:init` and `/wastack:go`.
+- **Sets up projects** with `/wastack:init`, `/wastack:go` and `/wastack:rn`.
 - **Lints after every edit** and sends any errors back to the agent.
 - **Requires a review before agents push.** A separate `pr-reviewer` agent, which can't edit files, reviews the commits and gives a score, the reason for it and any findings. `git push` from Claude Code is blocked until a review of the latest commit has nothing open. Later rounds verify the fixes instead of starting over, and the agent can decline a finding with evidence, which the reviewer accepts or escalates to you. Pushing from your own terminal isn't affected. This needs [jq](https://jqlang.org).
 - **Adds the `/wastack:sdlc` skill**, which has agents restate the task, get their plan reviewed, write tests first, fix lint at the root, and run `make verify` before they say work is done.

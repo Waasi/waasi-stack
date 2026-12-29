@@ -1,0 +1,9 @@
+appId: ${APP_ID}
+name: First screen
+---
+- launchApp:
+    stopApp: false
+- startRecording: first-screen
+- assertVisible: "Edit src/app/index.tsx to edit this screen."
+- takeScreenshot: first-screen
+- stopRecording

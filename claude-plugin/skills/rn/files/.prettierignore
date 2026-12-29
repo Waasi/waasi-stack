@@ -1,0 +1,16 @@
+*.md
+.agents/
+.claude/
+.expo/
+.github/
+.vscode/
+android/
+assets/
+dist/
+evidence/
+example/
+ios/
+bun.lock
+package-lock.json
+pnpm-lock.yaml
+yarn.lock

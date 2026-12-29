@@ -2,7 +2,7 @@
 name: init
 description: Add wastack to a project in any language, new or existing. Sets up git hooks, lint and verify commands, a commit check in CI, Claude Code settings and agent instructions.
 disable-model-invocation: true
-allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/copy-files.sh" init), Skill(wastack:go)
+allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/copy-files.sh" init), Skill(wastack:go), Skill(wastack:rn)
 ---
 
 # Add wastack to this project
@@ -61,6 +61,8 @@ Tell the user:
 - what `make lint` runs, and whether it passes
 - what's left for them: if there's no `verify/verify.sh`, `make verify` fails until there is one, so offer to write it with them. It must run the real program and save its output to `evidence/`. They should also require the CI checks in GitHub's branch protection, and replace the example in `FEATURES.md`.
 
-## 8. Offer the Go parts
+## 8. Offer the parts for its language
 
-Only if there's a `go.mod` at the repository root and it doesn't list `orglint` as a tool, ask once: "This is a Go project. Add the Go lint rules and CI too? (recommended)" On yes, use the `wastack:go` skill. On no, say they can run `/wastack:go` later, and stop.
+**Go**: only if there's a `go.mod` at the repository root and it doesn't list `orglint` as a tool, ask once: "This is a Go project. Add the Go lint rules and CI too? (recommended)" On yes, use the `wastack:go` skill. On no, say they can run `/wastack:go` later, and stop.
+
+**Expo**: only if `package.json` at the repository root depends on `expo` and there's no `eslint/rules/no-comments.js`, ask once: "This is an Expo project. Add the React Native lint rules, tests and conventions too? (recommended)" On yes, use the `wastack:rn` skill. On no, say they can run `/wastack:rn` later, and stop.

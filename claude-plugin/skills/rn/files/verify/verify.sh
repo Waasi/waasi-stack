@@ -27,6 +27,10 @@ android_device() {
 	adb devices | awk 'NR > 1 && $2 == "device" && /^emulator-/ { print $1; exit }'
 }
 
+emulator_name() {
+	adb -s "$device" emu avd name | node -p 'require("fs").readFileSync(0, "utf8").trim().split(/[\r\n]+/)[0]'
+}
+
 metro_is_running() {
 	curl -fs "$metro_url" >/dev/null 2>&1
 }
@@ -78,17 +82,20 @@ ios) fail 'No iOS simulator is running. Open one from Xcode, or run: xcrun simct
 android) fail 'No Android emulator is running. Start one from Android Studio, or run: emulator -avd <name>. adb must be on your PATH.' ;;
 esac
 
+if [ "$platform" = android ]; then
+	build_device=$(emulator_name)
+	[ -n "$build_device" ] || fail "$device didn't give its name. Restart the emulator, then try again."
+else
+	build_device=$device
+fi
+
 rm -rf "$evidence"
 mkdir -p "$evidence"
 trap stop_metro EXIT
 trap 'exit 1' INT TERM
 
 start_metro
-if [ "$platform" = ios ]; then
-	CI=1 npx expo run:ios --no-bundler --device "$device"
-else
-	CI=1 npx expo run:android --no-bundler --device "$device"
-fi
+CI=1 npx expo "run:$platform" --no-bundler --device "$build_device"
 
 id=$(app_id)
 [ -n "$id" ] || fail "app.json has no app ID for $platform. Set ios.bundleIdentifier or android.package."

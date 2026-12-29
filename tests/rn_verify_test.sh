@@ -27,9 +27,17 @@ metro_serves() {
 	stub curl "printf 'HTTP/1.1 200 OK\r\nX-React-Native-Project-Root: $1\r\n\r\n'"
 }
 
+adb_lists() {
+	stub adb "case \$* in
+devices) printf 'List of devices attached\n$1' ;;
+'-s emulator-5554 emu avd name') printf 'Pixel_9\r\nOK\r\n' ;;
+'-s emulator-5556 emu avd name') printf 'Pixel_Tablet\r\nOK\r\n' ;;
+esac"
+}
+
 working_stubs() {
 	metro_serves "$project"
-	stub adb 'printf "List of devices attached\nemulator-5554\tdevice\n"'
+	adb_lists 'emulator-5554\tdevice\n'
 	stub npx 'echo "npx $*" >>calls.log
 case $2 in config) echo "{\"android\":{\"package\":\"com.example.app\"},\"ios\":{\"bundleIdentifier\":\"com.example.ios\"}}" ;; esac'
 	stub maestro 'echo "maestro $*" >>calls.log; touch evidence/maestro/first-screen.png'
@@ -68,13 +76,13 @@ test_android() {
 	mkdir -p "$project/evidence/maestro"
 	touch "$project/evidence/maestro/old.png"
 	expect 'flows pass on Android' 0 'every flow passed on android' verify
-	expect 'the app is built without a second bundler' 0 'expo run:android --no-bundler --device emulator-5554' cat "$project/calls.log"
+	expect 'the app is built without a second bundler' 0 'expo run:android --no-bundler --device Pixel_9' cat "$project/calls.log"
 	expect 'flows get the app ID from the config' 0 '--device emulator-5554 test --env APP_ID=com.example.app' cat "$project/calls.log"
 	expect 'only this run is in the evidence' 0 'first-screen.png' ls "$project/evidence/maestro"
-	expect 'earlier evidence is gone' 2 'old.png' ls "$project/evidence/maestro/old.png"
-	stub adb 'printf "List of devices attached\nR5CT20ABCDE\tdevice\nemulator-5556\tdevice\n"'
+	expect 'earlier evidence is gone' 1 '' test -e "$project/evidence/maestro/old.png"
+	adb_lists 'R5CT20ABCDE\tdevice\nemulator-5556\tdevice\n'
 	expect 'an emulator is chosen over a phone' 0 'every flow passed on android' verify
-	expect 'the build goes to that emulator' 0 'run:android --no-bundler --device emulator-5556' cat "$project/calls.log"
+	expect 'the build goes to that emulator' 0 'run:android --no-bundler --device Pixel_Tablet' cat "$project/calls.log"
 	expect 'the flows run on that emulator' 0 'maestro --device emulator-5556' cat "$project/calls.log"
 	stub maestro 'exit 1'
 	expect 'a failing flow fails verify' 1 'A flow failed' verify
@@ -91,6 +99,9 @@ test_ios() {
 
 test_failures() {
 	new_project
+	working_stubs
+	adb_lists 'emulator-5558\tdevice\n'
+	expect 'an emulator without a name says what to do' 1 "emulator-5558 didn't give its name" verify
 	working_stubs
 	stub npx 'case $2 in run:android) exit 1 ;; esac'
 	expect 'a failed build fails verify' 1 '' verify

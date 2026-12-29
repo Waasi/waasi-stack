@@ -1,7 +1,22 @@
 const WHY = /^\s*WHY: \S/;
 const EXPECT_ERROR_WITH_REASON = /^\s*@ts-expect-error:?\s+\S/;
-const ESLINT_DIRECTIVE =
-  /^\s*(eslint-(disable|enable)(-next)?(-line)?(\s|$)|(eslint|globals?|exported)\s+[\w@/-]+\s*(:|$))/;
+const ESLINT_DISABLE_LINE = /^\s*eslint-disable-(next-)?line(\s|$)/;
+const ESLINT_DISABLE_BLOCK = /^\s*eslint-(disable|enable)(\s|$)/;
+const ESLINT_RULE_SETTING = /^\s*eslint\s+["']?[\w@/-]+["']?\s*:/;
+const ESLINT_NAMES =
+  /^\s*(globals?|exported)\s+[\w$]+(\s*:\s*\w+)?(\s*,\s*[\w$]+(\s*:\s*\w+)?)*\s*(\s--\s.*)?$/s;
+
+function isToolDirective({ type, value }) {
+  if (type === "Shebang") return true;
+  if (EXPECT_ERROR_WITH_REASON.test(value)) return true;
+  if (ESLINT_DISABLE_LINE.test(value)) return true;
+  return (
+    type === "Block" &&
+    [ESLINT_DISABLE_BLOCK, ESLINT_RULE_SETTING, ESLINT_NAMES].some(
+      (directive) => directive.test(value),
+    )
+  );
+}
 
 function continuesComment(previous, comment, sourceCode) {
   if (previous?.type !== "Line" || comment.type !== "Line") return false;
@@ -31,11 +46,7 @@ module.exports = {
           const isWhy =
             WHY.test(comment.value) ||
             (previousIsWhy && continuesComment(previous, comment, sourceCode));
-          const allowed =
-            isWhy ||
-            EXPECT_ERROR_WITH_REASON.test(comment.value) ||
-            ESLINT_DIRECTIVE.test(comment.value);
-          if (!allowed) {
+          if (!isWhy && !isToolDirective(comment)) {
             context.report({ loc: comment.loc, messageId: "comment" });
           }
           previous = comment;

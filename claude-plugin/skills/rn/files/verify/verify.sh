@@ -24,15 +24,27 @@ ios_device() {
 
 android_device() {
 	command -v adb >/dev/null || return 0
-	adb devices | awk 'NR > 1 && $2 == "device" { print $1; exit }'
+	adb devices | awk 'NR > 1 && $2 == "device" && /^emulator-/ { print $1; exit }'
 }
 
 metro_is_running() {
 	curl -fs "$metro_url" >/dev/null 2>&1
 }
 
+metro_serves_this_project() {
+	curl -fs -D - -o /dev/null "$metro_url" | node -e '
+		const { readFileSync, realpathSync } = require("fs");
+		const header = /^X-React-Native-Project-Root: *(.*?)\r?$/im.exec(readFileSync(0, "utf8"));
+		const root = header && decodeURI(header[1]);
+		process.exit(root && realpathSync(root) === realpathSync(".") ? 0 : 1);
+	' 2>/dev/null
+}
+
 start_metro() {
-	metro_is_running && return
+	if metro_is_running; then
+		metro_serves_this_project && return
+		fail 'The server on port 8081 belongs to another project. Stop it, then try again.'
+	fi
 	CI=1 node "$(node -p "require.resolve('expo/bin/cli')")" start --port 8081 >"$evidence/metro.log" 2>&1 &
 	metro_pid=$!
 	tries=0
@@ -75,7 +87,7 @@ start_metro
 if [ "$platform" = ios ]; then
 	CI=1 npx expo run:ios --no-bundler --device "$device"
 else
-	CI=1 npx expo run:android --no-bundler
+	CI=1 npx expo run:android --no-bundler --device "$device"
 fi
 
 id=$(app_id)

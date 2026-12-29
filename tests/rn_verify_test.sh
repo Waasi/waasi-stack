@@ -23,8 +23,12 @@ new_project() {
 	for tool in sh dirname awk sed head node mkdir rm cat sleep touch; do ln -s "$(command -v "$tool")" "$bin/$tool"; done
 }
 
+metro_serves() {
+	stub curl "printf 'HTTP/1.1 200 OK\r\nX-React-Native-Project-Root: $1\r\n\r\n'"
+}
+
 working_stubs() {
-	stub curl 'exit 0'
+	metro_serves "$project"
 	stub adb 'printf "List of devices attached\nemulator-5554\tdevice\n"'
 	stub npx 'echo "npx $*" >>calls.log
 case $2 in config) echo "{\"android\":{\"package\":\"com.example.app\"},\"ios\":{\"bundleIdentifier\":\"com.example.ios\"}}" ;; esac'
@@ -52,6 +56,8 @@ test_missing_tools() {
 	expect 'a missing emulator says how to start one' 1 'No Android emulator is running' verify
 	stub adb 'printf "List of devices attached\nemulator-5554\toffline\n"'
 	expect 'an offline emulator does not count' 1 'No Android emulator is running' verify
+	stub adb 'printf "List of devices attached\nR5CT20ABCDE\tdevice\n"'
+	expect 'a phone does not count' 1 'No Android emulator is running' verify
 	expect 'a missing simulator says how to start one' 1 'No iOS simulator is running' verify VERIFY_PLATFORM=ios
 	expect 'an unknown platform is rejected' 1 'Use ios or android' verify VERIFY_PLATFORM=web
 }
@@ -62,10 +68,14 @@ test_android() {
 	mkdir -p "$project/evidence/maestro"
 	touch "$project/evidence/maestro/old.png"
 	expect 'flows pass on Android' 0 'every flow passed on android' verify
-	expect 'the app is built without a second bundler' 0 'expo run:android --no-bundler' cat "$project/calls.log"
+	expect 'the app is built without a second bundler' 0 'expo run:android --no-bundler --device emulator-5554' cat "$project/calls.log"
 	expect 'flows get the app ID from the config' 0 '--device emulator-5554 test --env APP_ID=com.example.app' cat "$project/calls.log"
 	expect 'only this run is in the evidence' 0 'first-screen.png' ls "$project/evidence/maestro"
 	expect 'earlier evidence is gone' 2 'old.png' ls "$project/evidence/maestro/old.png"
+	stub adb 'printf "List of devices attached\nR5CT20ABCDE\tdevice\nemulator-5556\tdevice\n"'
+	expect 'an emulator is chosen over a phone' 0 'every flow passed on android' verify
+	expect 'the build goes to that emulator' 0 'run:android --no-bundler --device emulator-5556' cat "$project/calls.log"
+	expect 'the flows run on that emulator' 0 'maestro --device emulator-5556' cat "$project/calls.log"
 	stub maestro 'exit 1'
 	expect 'a failing flow fails verify' 1 'A flow failed' verify
 }
@@ -89,6 +99,10 @@ test_failures() {
 	stub curl 'exit 7'
 	expo_cli 'process.exit(1)'
 	expect 'Metro failing to start fails verify' 1 "Metro didn't start" verify
+	metro_serves "$root"
+	expect 'Metro from another project is not reused' 1 'belongs to another project' verify
+	stub curl 'exit 0'
+	expect 'an unidentified server on the port is not reused' 1 'belongs to another project' verify
 	stub curl '[ -f metro.pid ]'
 	expo_cli 'require("fs").writeFileSync("metro.pid", String(process.pid)); process.on("SIGTERM", () => setTimeout(process.exit, 500)); setTimeout(() => {}, 30000)'
 	stub npx 'case $2 in start) node node_modules/expo/bin/cli start & wait ;; config) echo "{\"android\":{\"package\":\"a\"}}" ;; esac'

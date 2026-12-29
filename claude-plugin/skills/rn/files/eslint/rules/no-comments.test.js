@@ -24,6 +24,11 @@ tester.run("no-comments", rule, {
     "/* eslint-disable no-console */\nrun();",
     "run(); // eslint-disable-line no-console",
     "/* eslint no-console: off */\nrun();",
+    '/* eslint "no-console": "off", eqeqeq: "error" */\nrun();',
+    "/* global jest, expect */\nrun();",
+    "/* globals $: readonly, window */\nrun();",
+    "/* exported run -- the page calls it */\nfunction run() {}",
+    "#!/usr/bin/env node\nrun();",
   ],
   invalid: [
     { code: "// adds one\nconst total = 1;", errors },
@@ -35,6 +40,11 @@ tester.run("no-comments", rule, {
     { code: "// @ts-expect-error\nrun();", errors },
     { code: "// @ts-ignore the types are wrong\nrun();", errors },
     { code: "// eslint is great\nrun();", errors },
+    { code: "// global state\nrun();", errors },
+    { code: "// exported helper\nrun();", errors },
+    { code: "/* exported helper for tests */\nrun();", errors },
+    { code: "// eslint-disable no-console\nrun();", errors },
+    { code: "#!/usr/bin/env node\n// adds one\nrun();", errors },
     {
       code: "// WHY: the API returns cents\n\n// adds one\nconst total = 1;",
       errors,

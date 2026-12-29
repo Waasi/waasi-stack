@@ -136,10 +136,11 @@ go test ./...
 go run ./cmd/orglint ./...
 ```
 
-Test the review hooks and validate the plugin from the repo root:
+Test the review hooks and the React Native `verify.sh`, and validate the plugin, from the repo root:
 
 ```sh
 sh tests/review_test.sh
+sh tests/rn_verify_test.sh
 claude plugin validate ./claude-plugin
 ```
 

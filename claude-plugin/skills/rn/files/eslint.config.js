@@ -12,13 +12,13 @@ const tests = ["**/*.test.{js,jsx,ts,tsx}", "**/__tests__/**"];
 const maxFeatureDepth = 5;
 
 const featureInternals = {
-  regex: "^@/features/[^/]+/.+",
+  regex: "^(@/|(\\.{1,2}/)+(src/)?)features/[^/]+/.+",
   message:
     "This is another feature's internal file. Import from `@/features/<feature>`, and export what you need from its index file.",
 };
 
 const routeImplementation = {
-  regex: "^(@/lib(/|$)|@tanstack/react-query$)",
+  regex: "^((@/|(\\.\\./)+)lib(/|$)|@tanstack/react-query$)",
   message:
     "Routes only render a screen. Move this into a screen or hook in `src/features/<feature>/` and import that.",
 };

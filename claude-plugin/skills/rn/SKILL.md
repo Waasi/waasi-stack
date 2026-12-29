@@ -53,22 +53,26 @@ If the project's routes aren't in `src/app/`, or its import alias isn't `@/`, ch
 
 Only if the app is still Expo's untouched demo, with `scripts/reset-project.js` and `src/app/explore.tsx`: its code has comments, so lint fails on it. Offer to replace it with Expo's blank app, and ask whether to delete the demo or move it to `example/`. If they agree, run `echo n | node scripts/reset-project.js` to delete it or `echo y | node scripts/reset-project.js` to move it, then remove the `reset-project` script from `package.json`.
 
-## 6. Update the notes
+## 6. Point the sample flow at the app
+
+Only if step 3 created `.maestro/first-screen.yaml`: its `assertVisible` text is from Expo's blank app. If the app's first screen shows something else, change it to text a user sees there on a first launch. If you can't tell from the code, leave it and say in the report that `make verify` fails until they set it.
+
+## 7. Update the notes
 
 In `README.md`, say:
 
 - what `make lint`, `make test` and `make verify` run
 - that there's no CI for these, so they should run `make lint` and `make test` in their own
-- that `make verify` needs the [Maestro CLI](https://docs.maestro.dev/maestro-cli) and a running iOS simulator or Android emulator, and that `VERIFY_PLATFORM=ios` or `android` picks one
+- that `make verify` needs the [Maestro CLI](https://docs.maestro.dev/maestro-cli) and a running iOS simulator or Android emulator, not a phone, and that `VERIFY_PLATFORM=ios` or `android` picks one
 - that the first `make verify` adds a placeholder app ID to `app.json`, such as `com.anonymous.<name>`, and changes the `ios` and `android` scripts in `package.json`. Tell them to set their own `ios.bundleIdentifier` and `android.package` before releasing.
 - how to write a flow: one YAML file in `.maestro/` for each thing a user does, starting with `appId: ${APP_ID}`, checking what they see and ending with `takeScreenshot`. When the first screen changes, update `first-screen.yaml`.
 
-## 7. Lint and test
+## 8. Lint and test
 
 Run `make lint` and `make test`.
 
 If they report problems in code that was already there, don't fix them and don't loosen the rules. Run each command in `lint`, so one failure doesn't hide the next. Count the problems by rule, tell the user, and ask how to proceed. Mention that the pre-commit hook blocks commits until lint passes. Formatting is the exception: offer to run `npx prettier --write .`.
 
-## 8. Report
+## 9. Report
 
 Tell the user which files you created, which you merged and what you added to each, and whether `make lint` and `make test` pass. Say that the conventions expect TanStack Query, Clerk, NativeWind and Zod, that you didn't install them, and offer to when they're first needed.

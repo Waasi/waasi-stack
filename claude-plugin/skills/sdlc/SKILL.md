@@ -45,7 +45,7 @@ Then, if the plan has decisions, show them to the user and stop. Don't write cod
 **Enforcement** names the check that keeps the code to the decision, such as "`depguard` rule `models-no-database` in `.golangci.yml`". Add that check in the same change, with the first option that can express it:
 
 1. A setting in a linter the project already uses:
-   - **Go**: `depguard` in `.golangci.yml`, for which package may import what, and for banned or allowed dependencies
+   - **Go**: `depguard` in `.golangci.yml`, for which package may import what, and for banned or allowed dependencies. `pkg` matches the start of an import path, so list every package the decision covers, such as each database driver in `go.mod`
 
      ```yaml
      linters:
@@ -60,12 +60,14 @@ Then, if the plan has decisions, show them to the user and stop. Don't write cod
                deny:
                  - pkg: database/sql
                    desc: "pkgs/models never imports the database driver. Move this to pkgs/store. See docs/decisions/0001."
+                 - pkg: github.com/jackc/pgx
+                   desc: "pkgs/models never imports the database driver. Move this to pkgs/store. See docs/decisions/0001."
      ```
 
    - **TypeScript**: `no-restricted-imports` in `eslint.config.js`. If a block already sets it for the same files, add to that block: a second one replaces the first. `eslint-plugin-boundaries` can express more, but it's a new dependency, so ask first
 2. A custom lint rule, only if no setting can express it and the user agrees
 
-Prove the check: add a violation that compiles, see `make lint` fail with that rule's message, then remove it and see `make lint` pass. If no check can catch the decision, as with most failure handling, scaling and design, write `review`: the pre-push review then checks the code against the record.
+Prove the check: for each thing it forbids, add a violation that compiles and see `make lint` fail with that rule's message. Then remove them and see `make lint` pass. If no check can catch the decision, as with most failure handling, scaling and design, write `review`: the pre-push review then checks the code against the record.
 
 If a new decision comes up while you write the code, stop and raise it the same way.
 

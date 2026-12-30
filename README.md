@@ -108,6 +108,8 @@ linters:
           deny:
             - pkg: database/sql
               desc: "pkgs/models never imports the database driver. Move this to pkgs/store. See docs/decisions/0001."
+            - pkg: github.com/jackc/pgx
+              desc: "pkgs/models never imports the database driver. Move this to pkgs/store. See docs/decisions/0001."
 ```
 
 It only writes a custom rule if no setting can express the decision and you agree. Decisions no check can catch, such as how failures are handled, say `review`, and the pre-push review checks the code against them.

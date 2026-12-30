@@ -71,7 +71,7 @@ check unknown-command 1 'unknown command' go run ./cmd/app nope
 exit "$failed"
 ```
 
-`make verify` then writes `evidence/.verified` with the commit, the exit status, the time, and whether there were uncommitted changes. Claude Code can only push the commit that is checked out, and only if it passed with everything committed. The push must be its own command. If there's no `verify/verify.sh`, it can push, but says that nothing was verified. Pushing from your own terminal isn't affected.
+`make verify` then writes `evidence/.verified` with the commit, the exit status, the time, and whether there were uncommitted changes. Claude Code can only push the commit that is checked out, and only if it passed with everything committed. The push must be its own command, with only common options. This catches an agent's mistakes. It isn't a security boundary: a script or a Git alias can still push. If there's no `verify/verify.sh`, it can push, but says that nothing was verified. Pushing from your own terminal isn't affected.
 
 A project set up before plugin 0.7.0 has a `verify` target that doesn't write that file, so Claude Code can't push from it until you run `/wastack:init` again.
 

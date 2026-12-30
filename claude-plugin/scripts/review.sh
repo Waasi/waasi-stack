@@ -312,10 +312,11 @@ check_push() {
 			continue
 		fi
 		case $word in
-		--all | --branches | --mirror | --tags) block "git push $word can push commits that were never verified or reviewed. Name the branch or tag instead." ;;
-		-o | --push-option | --receive-pack | --exec | --repo) takes_value=yes ;;
+		-o | --push-option) takes_value=yes ;;
 		-d | --delete) deletes=yes ;;
-		-* | tag) ;;
+		-u | --set-upstream | -f | --force | --force-with-lease | --force-with-lease=* | --force-if-includes) ;;
+		-n | --dry-run | -q | --quiet | -v | --verbose | --progress | --porcelain | --atomic | --follow-tags | --push-option=* | tag) ;;
+		-*) block "$word isn't an option this check allows, because it could push commits that were never verified or reviewed. Leave it out, and name each branch or tag to push." ;;
 		*) if [ -z "$remote" ]; then remote=$word; else refs="$refs $word"; fi ;;
 		esac
 	done
@@ -331,8 +332,12 @@ push_folder() {
 	field '.tool_input.command
 		| gsub("\\\\\n"; " ")
 		| "(?:\"[^\"]+\"|\u0027[^\u0027]+\u0027|[^\\s;&|()<>\"\u0027]+)" as $word
+		| "(?:\"[^\"$`]*\"|\u0027[^\u0027]*\u0027|[^\\s;&|()<>\"\u0027$`])+" as $literal
+		| ("[ \\t]*(?:[0-9]?>&[0-9]|(?:&|[0-9])?>>?[ \\t]*" + $literal + ")") as $redirect
 		| capture("\\A\\s*(?:cd\\s+(?<cd>" + $word + ")\\s*(?:&&|;|\\n)\\s*git|git\\s+-C\\s+(?<flag>" + $word + ")|git)"
-			+ "(?:\\s+-c\\s+" + $word + "|\\s+--no-pager)*\\s+push(?:\\s[^;&|\\n$`()]*)?(?:[;&|\\n][\\s\\S]*)?\\z")
+			+ "(?:\\s+--no-pager)?\\s+push"
+			+ "(?:[ \\t]+" + $literal + "|" + $redirect + ")*"
+			+ "(?:[ \\t]*\\|\\s*(?:cat|grep|head|tail)(?:[ \\t]+" + $literal + ")*)*\\s*\\z")
 		| (.cd // .flag // ".")
 		| gsub("\\A[\"\u0027]|[\"\u0027]\\z"; "")'
 }
@@ -348,13 +353,12 @@ push_arguments() {
 
 gate() {
 	plain=$(field '.tool_input.command | gsub("\\\\\n"; " ") | gsub("\"[^\"]*\"|\u0027[^\u0027]*\u0027"; "Q")')
-	git_command='(^|[^[:alnum:]_./-])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--?[^[:space:]]+))*[[:space:]]+'
-	pushes=$(printf '%s\n' "$plain" | grep -oE "${git_command}push([[:space:];&|)]|\$)" | wc -l)
-	[ "$pushes" -gt 0 ] || exit 0
+	git_command='(^|[^[:alnum:]_.-])git([[:space:]]+((-[Cc]|--(git-dir|work-tree|namespace|config-env|attr-source))[[:space:]]+[^[:space:]]+|-[^[:space:]]+))*[[:space:]]+'
+	printf '%s\n' "$plain" | grep -Eq "${git_command}push([[:space:];&|)<>]|\$)" || exit 0
 
 	folder=$(push_folder)
-	[ "$pushes" -eq 1 ] && [ -n "$folder" ] ||
-		block "Run git push as its own command, with every name written out, so the commit it pushes can be checked first. At most, put one 'cd <folder> &&' before it, or use 'git -C <folder> push'."
+	[ -n "$folder" ] ||
+		block "Run git push as its own command, with every name written out, so the commit it pushes can be checked first. At most, put one 'cd <folder> &&' before it, or use 'git -C <folder> push', and redirect the output or pipe it to cat, grep, head or tail."
 
 	cwd=$(field .cwd)
 	case $folder in

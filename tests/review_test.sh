@@ -234,7 +234,8 @@ test_pushed_commit() {
 	verify >/dev/null 2>&1
 	for allowed in 'git push origin main' 'git push -u origin HEAD' 'git push origin HEAD:other' 'git push origin "main"' \
 		'git push -o ci.skip origin +main:main 2>&1 | tail -n 3' 'git push --force-with-lease origin main > out.txt' \
-		'git push origin tag new' 'git push && echo done' 'git push --follow-tags'; do
+		'git push origin tag new' 'git push --follow-tags' 'git push -f origin main | grep -v remote | tail -n 3' \
+		'git push --force-with-lease=main origin main 2>/dev/null' 'git push -o "a b" origin main &>out.txt' 'git --no-pager push -n'; do
 		expect "allowed: $allowed" 0 '' gate "$allowed"
 	done
 	for blocked in 'git push origin other' 'git push origin other:main' 'git push origin main other' 'git push origin old' \
@@ -250,13 +251,15 @@ test_pushed_commit() {
 		'git push origin main && git push origin other' "git -C $verified status && git -C $unverified push" \
 		"cd $verified && git -C ../x push" "(cd $verified; git status); git push" "git --git-dir=$unverified/.git push" \
 		"GIT_DIR=$unverified/.git git push" "git -c a=b -C $unverified push" 'git push origin $BRANCH' \
-		'git push origin "$(git branch --show-current)"' 'git push origin `git branch`' 'git pull && git push'; do
+		'git push origin "$(git branch --show-current)"' 'git push origin `git branch`' 'git pull && git push' \
+		'git push;git push origin other' "git push;git -C $unverified push" 'git push && echo done' 'git push origin main && cd /tmp' \
+		"git push; git -C $verified status" 'git push & git push origin other' 'git push | sh' 'git push > $(git push origin other)' \
+		"git --git-dir $unverified/.git push" "git --work-tree /tmp push" '/usr/bin/git push origin other' '(git push)' 'git -c push.default=matching push'; do
 		expect "blocked: $command" 2 'as its own command' gate "$command"
 	done
+	expect 'git stash push is not a push' 0 '' gate 'git --no-pager stash push && git log'
 	repo=$unverified
-	for command in 'git push origin main && cd /tmp' "git push; git -C $verified status" 'cd . && git push'; do
-		expect "checked in the session repo: $command" 2 'make verify' gate "$command"
-	done
+	expect 'the session repo is checked' 2 'make verify' gate 'cd . && git push'
 	for command in "cd $verified && git push" "cd '$verified'; git push origin main" "git -C \"$verified\" push" "cd ../$(basename "$verified") && git push"; do
 		expect "checked in the named repo: $command" 0 '' gate "$command"
 	done
@@ -271,10 +274,10 @@ test_pushed_commit() {
 		push origin other'
 	expect 'a push on a second line is blocked' 2 'as its own command' gate 'git push origin main
 git push origin other'
-	expect 'text on the next line is not a branch' 0 '' gate 'git push origin main
+	expect 'a command on the next line is blocked' 2 'as its own command' gate 'git push origin main
 echo other'
-	for option in --all --branches --mirror --tags; do
-		expect "blocked: git push $option" 2 "$option" gate "git push $option origin"
+	for option in --all --branches --mirror --tags --tag --al --mirr '"--tags"' '--ta"gs"' --prune --no-verify --repo=x -fu; do
+		expect "blocked: git push $option" 2 "isn't an option this check allows" gate "git push $option origin"
 	done
 	git -C "$repo" config push.default matching
 	expect 'blocked: push.default=matching' 2 'push.default' gate 'git push origin'

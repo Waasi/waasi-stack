@@ -52,25 +52,26 @@ mkdir -p evidence
 failed=0
 
 check() {
-	name=$1 want=$2
-	shift 2
+	name=$1 want_status=$2 want_text=$3
+	shift 3
 	"$@" >"evidence/$name.log" 2>&1
-	if grep -qF -- "$want" "evidence/$name.log"; then
+	status=$?
+	if [ "$status" -eq "$want_status" ] && grep -qF -- "$want_text" "evidence/$name.log"; then
 		echo "ok    $name"
 	else
-		echo "FAIL  $name: expected \"$want\", got:"
+		echo "FAIL  $name: wanted exit $want_status with '$want_text', got exit $status with:"
 		cat "evidence/$name.log"
 		failed=1
 	fi
 }
 
-check version 'v1.' go run ./cmd/app --version
-check unknown-command 'unknown command' go run ./cmd/app nope
+check version 0 'v1.' go run ./cmd/app --version
+check unknown-command 1 'unknown command' go run ./cmd/app nope
 
 exit "$failed"
 ```
 
-`make verify` then writes `evidence/.verified` with the commit, the exit status, the time, and whether there were uncommitted changes. Claude Code can only push a commit that passed with everything committed. If there's no `verify/verify.sh`, it can push, but says that nothing was verified. Pushing from your own terminal isn't affected.
+`make verify` then writes `evidence/.verified` with the commit, the exit status, the time, and whether there were uncommitted changes. Claude Code can only push the commit that is checked out, and only if it passed with everything committed. If there's no `verify/verify.sh`, it can push, but says that nothing was verified. Pushing from your own terminal isn't affected.
 
 A project set up before plugin 0.7.0 has a `verify` target that doesn't write that file, so Claude Code can't push from it until you run `/wastack:init` again.
 

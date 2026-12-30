@@ -226,6 +226,34 @@ test_verification() {
 	expect 'a verify that changes tracked files is not verified' 0 'dirty=yes' stamp
 }
 
+test_pushed_commit() {
+	new_verified_repo
+	git -C "$repo" branch other HEAD~1
+	git -C "$repo" tag old HEAD~1
+	git -C "$repo" tag new HEAD
+	verify >/dev/null 2>&1
+	for allowed in 'git push origin main' 'git push -u origin HEAD' 'git push origin HEAD:other' 'git push origin "main"' \
+		'git push -o ci.skip origin +main:main 2>&1 | tail -n 3' 'git push --force-with-lease origin main > out.txt' \
+		'git push origin tag new' 'git push && echo done' 'git push --follow-tags'; do
+		expect "allowed: $allowed" 0 '' gate "$allowed"
+	done
+	for blocked in 'git push origin other' 'git push origin other:main' 'git push origin main other' 'git push origin old' \
+		'git push origin main && git push origin other' 'git push origin $BRANCH' 'git push origin :'; do
+		expect "blocked: $blocked" 2 'the commit that is checked out' gate "$blocked"
+	done
+	for option in --all --branches --mirror --tags; do
+		expect "blocked: git push $option" 2 "$option" gate "git push $option origin"
+	done
+	git -C "$repo" config push.default matching
+	expect 'blocked: push.default=matching' 2 'push.default' gate 'git push origin'
+	git -C "$repo" config --unset push.default
+	fix
+	for deletion in 'git push origin :other' 'git push origin --delete other' 'git push -d origin other'; do
+		expect "deleting needs no review: $deletion" 0 '' gate "$deletion"
+	done
+	expect 'a deletion does not cover a second push' 2 'make verify' gate 'git push origin :other && git push origin main'
+}
+
 test_without_jq() {
 	new_repo
 	round "$(report 4 '' "$minor")"
@@ -261,7 +289,7 @@ test_recurring_categories() {
 	if printf '%s' "$output" | grep -q 'b.txt:4'; then fail 'settled findings are not listed'; else pass 'settled findings are not listed'; fi
 }
 
-for test in test_first_and_second_round test_minor_findings_need_a_change test_accepted_decline test_escalated_decline test_new_change_and_plan_review test_verification test_without_jq test_recurring_categories; do
+for test in test_first_and_second_round test_minor_findings_need_a_change test_accepted_decline test_escalated_decline test_new_change_and_plan_review test_verification test_pushed_commit test_without_jq test_recurring_categories; do
 	"$test" >"$root/$test.log" 2>&1 &
 done
 wait

@@ -291,6 +291,60 @@ note_missing_verification() {
 		'{systemMessage: $note, hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $note}}'
 }
 
+check_pushed_ref() {
+	source=${1#+}
+	case $source in
+	:) ;;
+	:*) return ;;
+	*) [ "$(git -C "$target" rev-parse --verify --quiet "${source%%:*}^{commit}")" = "$head" ] && pushes_head=yes && return ;;
+	esac
+	block "Only the commit that is checked out can be checked, and '$1' isn't it. Check out what you want to push, verify and review it there, then push it by its plain name."
+}
+
+check_push() {
+	remote='' refs='' deletes='' takes_value=''
+	while [ "$1" != push ]; do shift; done
+	shift
+	for word in "$@"; do
+		if [ -n "$takes_value" ]; then
+			takes_value=''
+			continue
+		fi
+		case $word in
+		--all | --branches | --mirror | --tags) block "git push $word can push commits that were never verified or reviewed. Name the branch or tag instead." ;;
+		-o | --push-option | --receive-pack | --exec | --repo) takes_value=yes ;;
+		-d | --delete) deletes=yes ;;
+		-* | tag) ;;
+		*) if [ -z "$remote" ]; then remote=$word; else refs="$refs $word"; fi ;;
+		esac
+	done
+	[ -z "$deletes" ] || return 0
+	for ref in $refs; do check_pushed_ref "$ref"; done
+	[ -z "$refs" ] || return 0
+	[ "$(git -C "$target" config push.default)" != matching ] ||
+		block 'push.default is matching, so this pushes every matching branch. Name the branch instead.'
+	pushes_head=yes
+}
+
+check_pushes() {
+	pushes_head=''
+	pushes=$(field '.tool_input.command
+		| gsub("\\\\\n"; " ")
+		| gsub("[\"\u0027](?<word>[[:alnum:]_./:+@-]+)[\"\u0027]"; .word)
+		| gsub("\"[^\"]*\"|\u0027[^\u0027]*\u0027"; "Q")' |
+		sed -E 's/&?[0-9]*[<>]+&?[[:space:]]*[^[:space:];&|)]*/ /g' |
+		grep -oE "${git_command}push([[:space:]][^;&|)]*)?")
+	[ -n "$pushes" ] || block "This push can't be checked. Write it as a plain git push <remote> <branch>."
+	set -f
+	while IFS= read -r push; do
+		check_push $push
+	done <<EOF
+$pushes
+EOF
+	set +f
+	[ -n "$pushes_head" ]
+}
+
 gate() {
 	plain=$(field '.tool_input.command | gsub("\\\\\n"; " ") | gsub("\"[^\"]*\"|\u0027[^\u0027]*\u0027"; "Q")')
 	git_command='(^|[^[:alnum:]_./-])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--?[^[:space:]]+))*[[:space:]]+'
@@ -315,6 +369,7 @@ gate() {
 
 	dir=$(review_dir "$target") || exit 0
 	head=$(git -C "$target" rev-parse --verify --quiet HEAD) || exit 0
+	check_pushes || exit 0
 	root=$(git -C "$target" rev-parse --show-toplevel 2>/dev/null)
 	[ ! -f "$root/verify/verify.sh" ] || require_verification
 

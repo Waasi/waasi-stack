@@ -1,7 +1,7 @@
 #!/bin/sh
 set -u
 
-makefile=$(cd "$(dirname "$0")/.." && pwd)/claude-plugin/skills/init/files/Makefile
+makefile=${INIT_MAKEFILE:-$(cd "$(dirname "$0")/.." && pwd)/claude-plugin/skills/init/files/Makefile}
 script=${REVIEW_SCRIPT:-$(cd "$(dirname "$0")/.." && pwd)/claude-plugin/scripts/review.sh}
 shell=${TEST_SHELL:-sh}
 root=$(mktemp -d)
@@ -224,6 +224,21 @@ test_verification() {
 	commit self-changing
 	verify >/dev/null 2>&1
 	expect 'a verify that changes tracked files is not verified' 0 'dirty=yes' stamp
+
+	printf '#!/bin/sh\ngit commit -q --allow-empty -m moved\n' >"$repo/verify/verify.sh"
+	git -C "$repo" checkout -q b.txt
+	commit self-committing
+	verify >/dev/null 2>&1
+	expect 'a commit made during the run is not verified' 0 'result=not-verified' stamp
+
+	printf '#!/bin/sh\n[ ! -e evidence/interrupt ] || kill -9 "$PPID"\n' >"$repo/verify/verify.sh"
+	commit interruptible
+	reviewed
+	verify >/dev/null 2>&1
+	expect 'the first run opens the gate' 0 '' gate
+	touch "$repo/evidence/interrupt"
+	verify >/dev/null 2>&1
+	expect 'an interrupted run does not keep the earlier result' 2 "the last run didn't finish" gate
 }
 
 test_pushed_commit() {

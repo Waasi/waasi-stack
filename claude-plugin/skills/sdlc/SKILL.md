@@ -14,7 +14,7 @@ Before changing code, say in your own words what you will change and what done l
 
 ## 2. Trace the code first
 
-Read `CLAUDE.md`, including its "Lessons from review", the parts of `FEATURES.md` that relate to the task, and the records in `docs/decisions/`. Then, before your first edit, trace how the code works today and tell the user:
+Read `CLAUDE.md`, including its "Lessons from review", the parts of `FEATURES.md` that relate to the task, and the records in `docs/decisions/`. If a record has no **Enforcement** line, offer once to add it as a separate change. Then, before your first edit, trace how the code works today and tell the user:
 
 - the files and functions involved
 - who calls them, and what the change means for each caller
@@ -35,12 +35,37 @@ Base the plan on something concrete: a reproduction, a failing test or a prototy
 - the approach, and the callers it affects
 - edge cases: the inputs and states that could break each change, and how each is handled and tested
 - the tests to add
-- **Decisions**: every decision the quality bar leaves to the user, or "None". For each one, give two or three options, your recommendation and why, and what would make it a regret later, such as "SQLite is fine until two machines need to write at once". If a record in `docs/decisions/` already settles it, follow that record and name it. Don't reopen it without saying what changed
+- **Decisions**: every decision the quality bar leaves to the user, or "None". For each one, give two or three options, your recommendation and why, what would make it a regret later, such as "SQLite is fine until two machines need to write at once", and how it would be enforced. If a record in `docs/decisions/` already settles it, follow that record and name it. Don't reopen it without saying what changed
 - for a large task, the steps to split it into. Commit and review each one on its own
 
 Give the task and the plan to the `wastack:pr-reviewer` agent and ask for a plan review. Resolve every critical and major concern before your first edit. If you disagree with one, ask the user. This review doesn't replace the one in step 8.
 
-Then, if the plan has decisions, show them to the user and stop. Don't write code that depends on one until they choose. Save each choice, and each one the task already stated, in `docs/decisions/` as `NNNN-<short-name>.md`, with the next free number: context, options considered, choice, why, and what would make us revisit it. Commit it with the code it's about.
+Then, if the plan has decisions, show them to the user and stop. Don't write code that depends on one until they choose. Save each choice, and each one the task already stated, in `docs/decisions/` as `NNNN-<short-name>.md`, with the next free number: context, options considered, choice, why, what would make us revisit it, and **Enforcement**. Commit it with the code it's about.
+
+**Enforcement** names the check that keeps the code to the decision, such as "`depguard` rule `models-no-database` in `.golangci.yml`". Add that check in the same change, with the first option that can express it:
+
+1. A setting in a linter the project already uses:
+   - **Go**: `depguard` in `.golangci.yml`, for which package may import what, and for banned or allowed dependencies
+
+     ```yaml
+     linters:
+       enable:
+         - depguard
+       settings:
+         depguard:
+           rules:
+             models-no-database:
+               files:
+                 - "**/pkgs/models/**"
+               deny:
+                 - pkg: database/sql
+                   desc: "pkgs/models never imports the database driver. Move this to pkgs/store. See docs/decisions/0001."
+     ```
+
+   - **TypeScript**: `no-restricted-imports` in `eslint.config.js`. If a block already sets it for the same files, add to that block: a second one replaces the first. `eslint-plugin-boundaries` can express more, but it's a new dependency, so ask first
+2. A custom lint rule, only if no setting can express it and the user agrees
+
+Prove the check: add a violation that compiles, see `make lint` fail with that rule's message, then remove it and see `make lint` pass. If no check can catch the decision, as with most failure handling, scaling and design, write `review`: the pre-push review then checks the code against the record.
 
 If a new decision comes up while you write the code, stop and raise it the same way.
 
@@ -96,7 +121,7 @@ When the user corrects you, fix the problem first. Then propose a check that wou
 
 1. A type or structure change that makes the mistake impossible
 2. A setting in the linter the project already uses
-3. A custom lint rule that `make lint` runs. In Go, write an analyzer: in `pkgs/<name>/`, run by a command in `cmd/`, if it's specific to this repo, or in `wastack/golint-rules` if every Go project should have it
+3. A custom lint rule that `make lint` runs. In Go, write an analyzer: in `pkgs/<name>/`, run by a command in `cmd/`, if it's specific to this repo, or in `wastack/golint-rules` if every Go project should have it and it's about how code is written, not how the app is structured
 4. A test
 
 In the proposal:

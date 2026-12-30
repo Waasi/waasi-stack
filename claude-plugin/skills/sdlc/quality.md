@@ -17,7 +17,8 @@ Each check has a category, used to label findings. If none fits, make up a short
 | `security` | No secrets, injection, or access without permission |
 | `missing-test` | Every behavior added or changed has a test that fails without the change, failure paths included |
 | `convention` | It follows the rules in `CLAUDE.md` and the patterns of nearby code that lint can't check |
-| `unapproved-decision` | Every decision in the list below has a matching record in `docs/decisions/` |
+| `unapproved-decision` | Every decision in the list below has a matching record in `docs/decisions/`, and the code follows every record |
+| `unenforced-decision` | Every new or changed record has an **Enforcement** line. It names a check that exists and works, or says `review` if no check can catch it |
 | `docs` | `FEATURES.md` and other docs still match what the code does |
 
 ## Decisions the user makes

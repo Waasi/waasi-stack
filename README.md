@@ -1,9 +1,9 @@
 # wastack
 
-Configs and skills for projects that are built with AI coding agents. It gives every project the same git hooks, checks and agent instructions, so mistakes are caught by checks instead of by review. Go projects can also add shared lint rules, a project structure and CI. Expo projects can add lint rules, tests and conventions for React Native.
+Configs and skills for projects that are built with AI coding agents. It gives every project the same git hooks, checks and agent instructions, so mistakes are caught by checks instead of by review. Go projects can also add shared lint rules and CI. wastack doesn't decide how a Go app is structured: [each project does](#decisions). Expo projects can add lint rules, tests and conventions for React Native.
 
 > [!WARNING]
-> This project is experimental. The structure, lint rules and setup can change in breaking ways between versions, so read the [changelog](golint-rules/CHANGELOG.md) before you update.
+> This project is experimental. The lint rules and setup can change in breaking ways between versions, so read the [changelog](golint-rules/CHANGELOG.md) before you update.
 
 | Folder | What it is |
 |---|---|
@@ -93,6 +93,25 @@ For a nightly run, add a `schedule` trigger and compare with `'schedule'` instea
 
 Agents ask you before they make a decision that's hard to undo: storage, new dependencies, architecture, infrastructure, scaling and failure handling. They give options, a recommendation and what would make it a regret later. Each choice you approve is saved in `docs/decisions/`, and the pre-push review blocks code that makes such a decision without a record.
 
+Each record has an **Enforcement** line. If a check can catch code that breaks the decision, the agent adds it in the same change and names it there. It configures the project's linter first: `depguard` in Go, or `no-restricted-imports` in TypeScript. For example, this fails `make lint` when `pkgs/models` imports the database driver:
+
+```yaml
+linters:
+  enable:
+    - depguard
+  settings:
+    depguard:
+      rules:
+        models-no-database:
+          files:
+            - "**/pkgs/models/**"
+          deny:
+            - pkg: database/sql
+              desc: "pkgs/models never imports the database driver. Move this to pkgs/store. See docs/decisions/0001."
+```
+
+It only writes a custom rule if no setting can express the decision and you agree. Decisions no check can catch, such as how failures are handled, say `review`, and the pre-push review checks the code against them.
+
 ### Moving from waasi-stack
 
 This project used to be called `waasi-stack`. In a project that used the old name:
@@ -102,42 +121,16 @@ This project used to be called `waasi-stack`. In a project that used the old nam
 3. In `.claude/settings.json`, rename the marketplace and plugin to `wastack` and `wastack@wastack`, and the repo to `waasi/wastack`.
 4. In a Go project, switch `orglint` to its new path, as shown in the [changelog](golint-rules/CHANGELOG.md), and update the package name in `renovate.json`.
 
-## Go project structure
-
-```text
-cmd/<name>/       main packages, which build Deps and wire everything together
-types/            the Deps struct and the interfaces the app depends on
-<edge folders>/   where outside input enters, named by each project
-pkgs/models/      the app's data and business rules
-pkgs/utils/       generic helpers
-pkgs/<service>/   implementations of the interfaces in types/
-```
-
-List the edge folders in the project's Makefile, as `EDGES := <folder>,<folder>`. There are none by default.
-
-| Package | May import |
-|---|---|
-| `cmd/` | anything |
-| Edge folders | `types/`, `pkgs/models`, `pkgs/utils`, other edge folders |
-| `pkgs/<service>` | `types/`, `pkgs/models`, `pkgs/utils` |
-| `types/` | `pkgs/models` |
-| `pkgs/models` | `pkgs/utils` |
-| `pkgs/utils` | nothing else in the project |
-
 ## Go lint rules
 
 `make lint` runs golangci-lint, then `orglint` with these rules:
 
 | Rule | What it enforces |
 |---|---|
-| `layout` | The structure and imports above |
-| `contracts` | `types/` has no functions, and its interfaces exchange types from `pkgs/models` |
-| `deps` | Every field of the `Deps` struct in `types/` is an interface. Exceptions: `-deps.allow=<type>,<type>` |
-| `fileroles` | Outside `cmd/`, types, constants, errors, other vars and `New` functions go in `types.go`, `constants.go`, `errors.go`, `vars.go` and `new.go` |
 | `nocomment` | No comments except godoc, tool directives and `// WHY: <reason>` notes. Test files are skipped |
 | `nosleep` | No `time.Sleep`, and no bare `<-time.After(...)` used as a sleep |
 
-Each message says how to fix the problem. See the [changelog](golint-rules/CHANGELOG.md) for what changed in each version.
+Each message says how to fix the problem. These rules are about how code is written, so they fit any project structure. Versions before v0.6.0 also enforced one structure. See the [changelog](golint-rules/CHANGELOG.md) for what changed in each version.
 
 ## React Native projects
 
@@ -180,7 +173,7 @@ The plugin does six things:
 
 The agent and the reviewer share one [quality bar](claude-plugin/skills/sdlc/quality.md).
 
-When an agent gets something wrong, correct it and ask for a check that would have caught it. It should propose one and wait for your approval. Checks for one project stay in that project. Checks for every project go in `golint-rules/`.
+When an agent gets something wrong, correct it and ask for a check that would have caught it. It should propose one and wait for your approval. Checks for one project stay in that project. Checks on how Go code is written, for every project, go in `golint-rules/`.
 
 ## Change this repo
 

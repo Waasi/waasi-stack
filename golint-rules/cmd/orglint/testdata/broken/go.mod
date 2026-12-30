@@ -1,3 +1,3 @@
-module example.com/sample
+module example.com/broken
 
 go 1.27

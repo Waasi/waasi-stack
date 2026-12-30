@@ -1,3 +1,5 @@
 package inputs
 
-import _ "example.com/sample/pkgs/store"
+import "example.com/broken/pkgs/store"
+
+var Default = store.Store{}

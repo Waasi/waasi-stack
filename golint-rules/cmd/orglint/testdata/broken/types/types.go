@@ -1,10 +1,9 @@
 package types
 
-type Config struct{}
-
-type Limits struct{}
+import "example.com/broken/pkgs/store"
 
 type Deps struct {
-	Config Config
-	Limits Limits
+	Store store.Store
 }
+
+func New() Deps { return Deps{} }

@@ -1,3 +1,3 @@
-module example.com/sample
+module example.com/clean
 
 go 1.27

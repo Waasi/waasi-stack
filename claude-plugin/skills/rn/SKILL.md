@@ -64,7 +64,7 @@ In `README.md`, say:
 - what `make lint`, `make test` and `make verify` run
 - that there's no CI for these, so they should run `make lint` and `make test` in their own
 - that `make verify` needs the [Maestro CLI](https://docs.maestro.dev/maestro-cli) and a running iOS simulator or Android emulator, not a phone, and that `VERIFY_PLATFORM=ios` or `android` picks one
-- that the first `make verify` adds a placeholder app ID to `app.json`, such as `com.anonymous.<name>`, and changes the `ios` and `android` scripts in `package.json`. Tell them to set their own `ios.bundleIdentifier` and `android.package` before releasing.
+- that the first `make verify` adds a placeholder app ID to `app.json`, such as `com.anonymous.<name>`, and changes the `ios` and `android` scripts in `package.json`. Tell them to set their own `ios.bundleIdentifier` and `android.package` before releasing. Commit those changes and run `make verify` again, because a run with uncommitted changes doesn't count as verified.
 - how to write a flow: one YAML file in `.maestro/` for each thing a user does, starting with `appId: ${APP_ID}`, checking what they see and ending with `takeScreenshot`. When the first screen changes, update `first-screen.yaml`.
 
 ## 8. Lint and test

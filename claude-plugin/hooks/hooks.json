@@ -1,5 +1,5 @@
 {
-  "description": "Runs make lint after every edit, and requires a review before git push",
+  "description": "Runs make lint after every edit, and requires verification and a review before git push",
   "hooks": {
     "PostToolUse": [
       {
@@ -42,7 +42,7 @@
             "command": "sh",
             "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/review.sh", "gate"],
             "timeout": 30,
-            "statusMessage": "Checking for a review"
+            "statusMessage": "Checking for verification and a review"
           }
         ]
       }

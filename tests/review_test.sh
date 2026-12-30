@@ -1,6 +1,7 @@
 #!/bin/sh
 set -u
 
+makefile=$(cd "$(dirname "$0")/.." && pwd)/claude-plugin/skills/init/files/Makefile
 script=${REVIEW_SCRIPT:-$(cd "$(dirname "$0")/.." && pwd)/claude-plugin/scripts/review.sh}
 shell=${TEST_SHELL:-sh}
 root=$(mktemp -d)
@@ -168,6 +169,63 @@ No concerns.'
 	expect 'a plan review does not open the gate' 2 'Run the pr-reviewer agent' gate
 }
 
+reviewed() { round "$(report 5 '' 'No findings.')"; }
+verify() { make --no-print-directory -C "$repo" verify; }
+stamp() { cat "$repo/evidence/.verified"; }
+
+new_verified_repo() {
+	new_repo
+	mkdir "$repo/verify"
+	cp "$makefile" "$repo/Makefile"
+	echo evidence/ >"$repo/.gitignore"
+	printf '#!/bin/sh\necho checked\nexit "$(cat outcome)"\n' >"$repo/verify/verify.sh"
+	chmod +x "$repo/verify/verify.sh"
+	echo 0 >"$repo/outcome"
+	commit verify
+	reviewed
+}
+
+test_verification() {
+	new_repo
+	reviewed
+	expect 'a repo without verify.sh can push, with a note' 0 'no verify/verify.sh' gate
+
+	new_verified_repo
+	expect 'push without evidence is blocked' 2 'make verify' gate
+	expect 'an outdated Makefile is explained' 2 '/wastack:init' gate
+	expect 'verify passes' 0 'checked' verify
+	expect 'the stamp has the commit' 0 "commit=$(git -C "$repo" rev-parse HEAD)" stamp
+	expect 'the stamp says verified' 0 'result=verified' stamp
+	expect 'push with fresh evidence goes through' 0 '' gate
+	other=$repo
+	new_verified_repo
+	expect 'the pushed repo is the one checked' 0 '' gate "git -C $other push"
+	expect 'the session repo is still blocked' 2 'make verify' gate
+
+	echo change >>"$repo/b.txt"
+	expect 'verify still passes on uncommitted changes' 0 'uncommitted' verify
+	expect 'uncommitted changes are not verified' 0 'result=not-verified' stamp
+	expect 'push after a dirty run is blocked' 2 'uncommitted changes' gate
+	commit later
+	reviewed
+	verify >/dev/null 2>&1
+	expect 'a clean run opens the gate again' 0 '' gate
+	fix
+	reviewed
+	expect 'evidence from an older commit is blocked' 2 'different commit' gate
+
+	echo 3 >"$repo/outcome"
+	commit broken
+	reviewed
+	expect 'a failing verify fails make' 2 'checked' verify
+	expect 'the stamp has the exit status' 0 'status=3' stamp
+	expect 'push after a failed run is blocked' 2 'failed' gate
+	printf '#!/bin/sh\necho x >>b.txt\n' >"$repo/verify/verify.sh"
+	commit self-changing
+	verify >/dev/null 2>&1
+	expect 'a verify that changes tracked files is not verified' 0 'dirty=yes' stamp
+}
+
 test_without_jq() {
 	new_repo
 	round "$(report 4 '' "$minor")"
@@ -203,7 +261,7 @@ test_recurring_categories() {
 	if printf '%s' "$output" | grep -q 'b.txt:4'; then fail 'settled findings are not listed'; else pass 'settled findings are not listed'; fi
 }
 
-for test in test_first_and_second_round test_minor_findings_need_a_change test_accepted_decline test_escalated_decline test_new_change_and_plan_review test_without_jq test_recurring_categories; do
+for test in test_first_and_second_round test_minor_findings_need_a_change test_accepted_decline test_escalated_decline test_new_change_and_plan_review test_verification test_without_jq test_recurring_categories; do
 	"$test" >"$root/$test.log" 2>&1 &
 done
 wait

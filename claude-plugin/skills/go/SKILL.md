@@ -36,7 +36,7 @@ Compare each one with our version, which the script printed. Add what's missing 
 - **`Makefile`**: keep every target. If `lint` only prints "no linter set up yet", replace it with ours. Otherwise keep its commands and add the `golangci-lint` and `orglint` ones that are missing. Add `EDGES` at the top.
 - **`.gitignore`**: add the missing lines.
 - **`.golangci.yml`**: keep the project's settings and enable the missing linters.
-- **`.github/workflows/ci.yml`**: keep the project's jobs and add ours. If one of its jobs already runs both `make lint` and `make verify`, ask which one to keep.
+- **`.github/workflows/ci.yml`**: keep the project's jobs and add ours. If one of its jobs already runs both `make lint` and `go test`, ask which one to keep. If it calls `go-ci.yml@v1`, offer to move it to `@v2`, which runs lint and `go test`, and runs `make verify` only with `run-verify: true`.
 - **`renovate.json`**: add our package rule.
 
 ## 5. Set the layout rule
@@ -60,4 +60,4 @@ If it reports problems in code that was already there, don't fix them and don't 
 
 ## 8. Report
 
-Tell the user which files you created, which you merged and what you added to each, how the layout rule is set, and whether `make lint` passes. If there's no `verify/verify.sh`, say that the Go CI workflow fails until there is one.
+Tell the user which files you created, which you merged and what you added to each, how the layout rule is set, and whether `make lint` passes. Say that CI runs `make lint` and `go test ./...`, and that `run-verify: true` in `ci.yml` adds `make verify`.

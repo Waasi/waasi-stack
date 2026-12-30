@@ -17,10 +17,24 @@ Each check has a category, used to label findings. If none fits, make up a short
 | `security` | No secrets, injection, or access without permission |
 | `missing-test` | Every behavior added or changed has a test that fails without the change, failure paths included |
 | `convention` | It follows the rules in `CLAUDE.md` and the patterns of nearby code that lint can't check |
+| `unapproved-decision` | Every decision in the list below has a matching record in `docs/decisions/` |
 | `docs` | `FEATURES.md` and other docs still match what the code does |
+
+## Decisions the user makes
+
+These are hard to undo or shape what comes after, so the user chooses, not the author:
+
+- **Storage**: what stores data, where, and in what format
+- **Dependencies**: adding a library, framework or service
+- **Architecture**: module boundaries, main abstractions, and public interfaces such as CLI commands, APIs and file formats
+- **Infrastructure**: hosting, runtime, queues, external services
+- **Scaling**: how the design behaves as load or data grows
+- **Failure handling**: what happens when parts fail, such as retries, timeouts, partial failure and data loss
+
+A choice that's easy to undo stays with the author: names, small helpers, internal refactors, version updates, or following a pattern the project already has. A choice the task itself states is already approved, but still gets a record.
 
 ## Severity
 
 - **Critical**: data loss, a security hole, a crash or wrong results in normal use
-- **Major**: wrong behavior in a realistic case, such as an ignored error
+- **Major**: wrong behavior in a realistic case, such as an ignored error, or an unapproved decision
 - **Minor**: a smaller problem that is still worth fixing before the push

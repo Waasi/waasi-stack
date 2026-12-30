@@ -28,9 +28,9 @@ It creates the files the project doesn't have and never changes one that exists.
 
 Compare each one with our version, which the script printed. Add what's missing and keep everything the project already has. If the two conflict, ask the user. If nothing is missing, leave the file alone.
 
-- **`Makefile`**: keep every target. Add our `setup`, `lint` and `verify` exactly as printed if they're missing.
+- **`Makefile`**: keep every target. Add our `setup`, `lint` and `verify` exactly as printed if they're missing. If `verify` runs `verify/verify.sh` but doesn't write `evidence/.verified`, replace it with ours, keeping any other commands it runs: Claude Code can't push without that file.
 - **`.gitignore`**: add the missing lines.
-- **`CLAUDE.md`**: add the missing rules. Don't repeat a rule the project already states in other words.
+- **`CLAUDE.md`**: add the missing rules. Don't repeat a rule the project already states in other words. If it says to attach the `evidence/` output to PRs, replace that with our rule.
 - **`.claude/settings.json`**: add the missing keys and list entries.
 - **`.githooks/`**: keep what the project's hooks do and add our checks.
 - **`.github/workflows/commits.yml`**: keep the project's jobs and add ours, with its `pull_request` types.
@@ -41,7 +41,7 @@ Compare each one with our version, which the script printed. Add what's missing 
 
 - If `make lint` still prints "no linter set up yet" and the project has a lint command, make `lint` run that command.
 - If the project has no linter, leave the message there and tell the user. Offer to help choose one. Don't pick one yourself.
-- If the project has a CI workflow, make sure it runs `make lint` after it installs its tools, without running the same lint command twice. Add `make verify` only if `verify/verify.sh` exists. If it doesn't, CI would start failing, so tell the user to add that step once they have the script. If it has none, tell the user that only commit messages are checked in CI.
+- If the project has a CI workflow, make sure it runs `make lint` after it installs its tools, without running the same lint command twice. Don't add `make verify`: it's a check to run locally before pushing, and CI is for lint and tests. If `verify/verify.sh` exists and works without a person or a device, offer it as an extra, such as on merge to `main` or nightly. If the project has no CI workflow, tell the user that only commit messages are checked in CI.
 
 ## 5. Describe the project
 
@@ -59,7 +59,7 @@ Tell the user:
 
 - which files you created, which you merged and what you added to each
 - what `make lint` runs, and whether it passes
-- what's left for them: if there's no `verify/verify.sh`, `make verify` fails until there is one, so offer to write it with them. It must run the real program and save its output to `evidence/`. They should also require the CI checks in GitHub's branch protection, and replace the example in `FEATURES.md`.
+- what's left for them: if there's no `verify/verify.sh`, `make verify` fails until there is one, so offer to write it with them. It must run the real program, print what it checked and why anything failed, and save its output to `evidence/`. Without it, Claude Code can still push, with a note that nothing was verified. They should also require the CI checks in GitHub's branch protection, and replace the example in `FEATURES.md`.
 
 ## 8. Offer the parts for its language
 

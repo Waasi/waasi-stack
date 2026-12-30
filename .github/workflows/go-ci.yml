@@ -8,7 +8,7 @@ on:
         default: v2.16.0
       run-verify:
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
@@ -39,14 +39,14 @@ jobs:
       - name: Lint
         run: make lint
 
+      - name: Test
+        run: |
+          if [ -z "$(find . -name '*.go' -not -path './vendor/*' -print -quit)" ]; then
+            echo "no .go files yet, nothing to test"
+          else
+            go test ./...
+          fi
+
       - name: Verify
         if: ${{ inputs.run-verify }}
         run: make verify
-
-      - name: Upload evidence
-        if: ${{ always() }}
-        uses: actions/upload-artifact@v7
-        with:
-          name: evidence
-          path: evidence/
-          if-no-files-found: ignore

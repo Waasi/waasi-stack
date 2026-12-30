@@ -263,6 +263,34 @@ readonly_git() {
 	printf '%s\n' '{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"allow","permissionDecisionReason":"Read-only git command"}}'
 }
 
+stamped() {
+	sed -n "s/^$1=//p" "$root/evidence/.verified"
+}
+
+require_verification() {
+	if [ ! -e "$root/evidence/.verified" ]; then
+		problem='there is no evidence/.verified'
+	elif [ "$(stamped result)" = running ]; then
+		problem="the last run didn't finish"
+	elif [ "$(stamped commit)" != "$head" ]; then
+		problem='the last run was on a different commit'
+	elif [ "$(stamped status)" != 0 ]; then
+		problem='the last run failed'
+	elif [ "$(stamped result)" != verified ]; then
+		problem='the last run had uncommitted changes'
+	else
+		return 0
+	fi
+	block "This commit isn't verified: $problem.
+
+Commit everything, run make verify in $root, and summarize what it wrote to evidence/. If it passes but writes no evidence/.verified, the Makefile's verify target is out of date: ask the user to run /wastack:init to update it."
+}
+
+note_missing_verification() {
+	jq -n --arg note "$root has no verify/verify.sh, so nothing verified this push. Tell the user, and offer to write it." \
+		'{systemMessage: $note, hookSpecificOutput: {hookEventName: "PreToolUse", additionalContext: $note}}'
+}
+
 gate() {
 	plain=$(field '.tool_input.command | gsub("\\\\\n"; " ") | gsub("\"[^\"]*\"|\u0027[^\u0027]*\u0027"; "Q")')
 	git_command='(^|[^[:alnum:]_./-])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--?[^[:space:]]+))*[[:space:]]+'
@@ -287,11 +315,17 @@ gate() {
 
 	dir=$(review_dir "$target") || exit 0
 	head=$(git -C "$target" rev-parse --verify --quiet HEAD) || exit 0
+	root=$(git -C "$target" rev-parse --show-toplevel 2>/dev/null)
+	[ ! -f "$root/verify/verify.sh" ] || require_verification
+
 	review=$dir/$head.md
 	[ -s "$review" ] || block 'Run the pr-reviewer agent on these changes before pushing.'
 
 	open=$(findings <"$review")
-	[ "$(score <"$review")" = 5 ] && [ -z "$open" ] && exit 0
+	if [ "$(score <"$review")" = 5 ] && [ -z "$open" ]; then
+		[ -f "$root/verify/verify.sh" ] || note_missing_verification
+		exit 0
+	fi
 	block "The review scored this $(score <"$review")/5, so it can't be pushed yet.
 
 Why: $(reason <"$review")

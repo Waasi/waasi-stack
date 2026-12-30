@@ -8,9 +8,9 @@ Configs and skills for projects that are built with AI coding agents. It gives e
 | Folder | What it is |
 |---|---|
 | [`golint-rules/`](golint-rules) | Shared Go lint rules, run with the `orglint` command |
-| [`claude-plugin/`](claude-plugin) | The `wastack` plugin for Claude Code: a lint hook, a pre-push review, and the `/wastack:init`, `/wastack:go`, `/wastack:rn` and `/wastack:sdlc` skills |
+| [`claude-plugin/`](claude-plugin) | The `wastack` plugin for Claude Code: a lint hook, pre-push verification and review, and the `/wastack:init`, `/wastack:go`, `/wastack:rn` and `/wastack:sdlc` skills |
 | [`.github/workflows/commit-check.yml`](.github/workflows/commit-check.yml) | The CI workflow that checks commit messages and PR titles, in any project |
-| [`.github/workflows/go-ci.yml`](.github/workflows/go-ci.yml) | The CI workflow that lints and verifies Go projects |
+| [`.github/workflows/go-ci.yml`](.github/workflows/go-ci.yml) | The CI workflow that lints and tests Go projects |
 
 ## Set up a project
 
@@ -31,12 +31,66 @@ In an [Expo](https://expo.dev) project, it offers the [React Native parts](#reac
 
 Then make it yours:
 
-1. Write `verify/verify.sh`, make it executable, and have it save its output to `evidence/`. `make verify` fails without it, and so does the Go CI workflow.
+1. Write `verify/verify.sh` and make it executable. See [Verify](#verify).
 2. Check the Layout section of `CLAUDE.md` and replace the example in `FEATURES.md`.
 3. Require the CI checks in GitHub's branch protection. Local hooks can be skipped, so CI is the real gate.
 4. In a Go project, turn on [Renovate](https://docs.renovatebot.com) to get rule updates as pull requests.
 
 After cloning a project that's already set up, run `make setup` to turn on its git hooks.
+
+### Verify
+
+`make verify` is how an agent shows you that it ran the real program and it works. It runs on your machine, before the pull request. CI catches regressions with lint and tests instead.
+
+You write `verify/verify.sh`. It must run the real program, **print** what it checked and why anything failed, and save its output to `evidence/`, which git ignores. For example:
+
+```sh
+#!/bin/sh
+set -u
+cd "$(dirname "$0")/.."
+mkdir -p evidence
+failed=0
+
+check() {
+	name=$1 want=$2
+	shift 2
+	"$@" >"evidence/$name.log" 2>&1
+	if grep -qF -- "$want" "evidence/$name.log"; then
+		echo "ok    $name"
+	else
+		echo "FAIL  $name: expected \"$want\", got:"
+		cat "evidence/$name.log"
+		failed=1
+	fi
+}
+
+check version 'v1.' go run ./cmd/app --version
+check unknown-command 'unknown command' go run ./cmd/app nope
+
+exit "$failed"
+```
+
+`make verify` then writes `evidence/.verified` with the commit, the exit status, the time, and whether there were uncommitted changes. Claude Code can only push a commit that passed with everything committed. If there's no `verify/verify.sh`, it can push, but says that nothing was verified. Pushing from your own terminal isn't affected.
+
+A project set up before plugin 0.7.0 has a `verify` target that doesn't write that file, so Claude Code can't push from it until you run `/wastack:init` again.
+
+### Go CI versions
+
+`go-ci.yml@v2` runs `make lint` and `go test ./...`. It runs `make verify` only if you ask for it, for example on merges to `main`:
+
+```yaml
+jobs:
+  ci:
+    uses: waasi/wastack/.github/workflows/go-ci.yml@v2
+    with:
+      run-verify: ${{ github.event_name == 'push' }}
+```
+
+For a nightly run, add a `schedule` trigger and compare with `'schedule'` instead. `@v1` still runs `make verify` every time, doesn't run `go test`, and uploads `evidence/`.
+
+### Decisions
+
+Agents ask you before they make a decision that's hard to undo: storage, new dependencies, architecture, infrastructure, scaling and failure handling. They give options, a recommendation and what would make it a regret later. Each choice you approve is saved in `docs/decisions/`, and the pre-push review blocks code that makes such a decision without a record.
 
 ### Moving from waasi-stack
 
@@ -114,12 +168,13 @@ claude plugin marketplace add waasi/wastack
 claude plugin install wastack@wastack --scope project
 ```
 
-The plugin does five things:
+The plugin does six things:
 
 - **Sets up projects** with `/wastack:init`, `/wastack:go` and `/wastack:rn`.
-- **Lints after every edit** and sends any errors back to the agent.
+- **Lints after every edit** and sends any errors back to the agent. It lints the repository that contains the edited file, including one added with `/add-dir`. Claude Code doesn't load an added directory's `CLAUDE.md` unless you set `CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1`.
+- **Requires verification before agents push.** `git push` from Claude Code is blocked until [`make verify`](#verify) passes on the latest commit.
 - **Requires a review before agents push.** A separate `pr-reviewer` agent, which can't edit files, reviews the commits and gives a score, the reason for it and any findings. `git push` from Claude Code is blocked until a review of the latest commit has nothing open. Later rounds verify the fixes instead of starting over, and the agent can decline a finding with evidence, which the reviewer accepts or escalates to you. Pushing from your own terminal isn't affected. This needs [jq](https://jqlang.org).
-- **Adds the `/wastack:sdlc` skill**, which has agents restate the task, get their plan reviewed, write tests first, fix lint at the root, and run `make verify` before they say work is done.
+- **Adds the `/wastack:sdlc` skill**, which has agents restate the task, raise hard-to-undo decisions, get their plan reviewed, write tests first, fix lint at the root, and run `make verify` before they say work is done.
 - **Learns from reviews.** When the same category of finding appears in 3 reviews, the agent proposes a check, or a line in `CLAUDE.md` if no check can catch it. Set `WASTACK_RECURRING_REVIEWS` to change the 3.
 
 The agent and the reviewer share one [quality bar](claude-plugin/skills/sdlc/quality.md).
@@ -136,9 +191,10 @@ go test ./...
 go run ./cmd/orglint ./...
 ```
 
-Test the review hooks and the React Native `verify.sh`, and validate the plugin, from the repo root:
+Test the hooks and the React Native `verify.sh`, and validate the plugin, from the repo root:
 
 ```sh
+sh tests/lint_after_edit_test.sh
 sh tests/review_test.sh
 sh tests/rn_verify_test.sh
 claude plugin validate ./claude-plugin
@@ -150,7 +206,7 @@ Each part is released separately:
 |---|---|
 | Lint rules | Add a changelog entry, then tag `golint-rules/vX.Y.Z` |
 | Plugin | Raise `version` in `claude-plugin/.claude-plugin/plugin.json` and push to `main`. Projects that are already set up keep their files |
-| CI workflows | Move the `v1` tag. This changes CI for every project at once |
+| CI workflows | Move the `v2` tag. This changes CI for every project on it at once. Leave `v1` where it is |
 
 Never move a `golint-rules` tag once it's pushed, because Go caches module versions. Release a new version instead.
 

@@ -7,4 +7,4 @@ on:
 
 jobs:
   ci:
-    uses: waasi/wastack/.github/workflows/go-ci.yml@v1
+    uses: waasi/wastack/.github/workflows/go-ci.yml@v2

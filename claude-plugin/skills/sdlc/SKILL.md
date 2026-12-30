@@ -1,6 +1,6 @@
 ---
 name: sdlc
-description: How to work in repos built with wastack. Use for any coding task (feature, bug fix, refactor, test, review feedback) in a repo that has a Makefile with lint and verify targets, a CLAUDE.md and a FEATURES.md. Covers restating the task, planning from evidence, plan review, writing tests first, fixing lint, verifying before done, pre-push review, and turning corrections and repeated findings into checks.
+description: How to work in repos built with wastack. Use for any coding task (feature, bug fix, refactor, test, review feedback) in a repo that has a Makefile with lint and verify targets, a CLAUDE.md and a FEATURES.md. Covers restating the task, planning from evidence, raising hard-to-undo decisions, plan review, writing tests first, fixing lint, verifying before done, pre-push review, and turning corrections and repeated findings into checks.
 allowed-tools: Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" quality), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" decline *), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" recurring), Bash(sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" settle *)
 ---
 
@@ -14,7 +14,7 @@ Before changing code, say in your own words what you will change and what done l
 
 ## 2. Trace the code first
 
-Read `CLAUDE.md`, including its "Lessons from review", and the parts of `FEATURES.md` that relate to the task. Then, before your first edit, trace how the code works today and tell the user:
+Read `CLAUDE.md`, including its "Lessons from review", the parts of `FEATURES.md` that relate to the task, and the records in `docs/decisions/`. Then, before your first edit, trace how the code works today and tell the user:
 
 - the files and functions involved
 - who calls them, and what the change means for each caller
@@ -35,9 +35,14 @@ Base the plan on something concrete: a reproduction, a failing test or a prototy
 - the approach, and the callers it affects
 - edge cases: the inputs and states that could break each change, and how each is handled and tested
 - the tests to add
+- **Decisions**: every decision the quality bar leaves to the user, or "None". For each one, give two or three options, your recommendation and why, and what would make it a regret later, such as "SQLite is fine until two machines need to write at once". If a record in `docs/decisions/` already settles it, follow that record and name it. Don't reopen it without saying what changed
 - for a large task, the steps to split it into. Commit and review each one on its own
 
 Give the task and the plan to the `wastack:pr-reviewer` agent and ask for a plan review. Resolve every critical and major concern before your first edit. If you disagree with one, ask the user. This review doesn't replace the one in step 8.
+
+Then, if the plan has decisions, show them to the user and stop. Don't write code that depends on one until they choose. Save each choice, and each one the task already stated, in `docs/decisions/` as `NNNN-<short-name>.md`, with the next free number: context, options considered, choice, why, and what would make us revisit it. Commit it with the code it's about.
+
+If a new decision comes up while you write the code, stop and raise it the same way.
 
 ## 4. Write the tests first
 
@@ -53,8 +58,10 @@ Don't write comments in code, in any language, even if lint doesn't check for th
 
 ## 7. Verify before saying it's done
 
-1. Run `make verify`.
-2. Confirm that this run wrote its output to `evidence/`.
+`make verify` runs the real program, so the user can trust that the work does what you say. It counts only for the commit it ran on.
+
+1. Commit everything, then run `make verify`. If it changes tracked files, commit them and run it again.
+2. Confirm that `evidence/.verified` says `result=verified` for the current commit, and that this run wrote its output to `evidence/`.
 3. Summarize that evidence in your final message.
 
 If `make verify` fails or writes no evidence, the work isn't done. Say so.
@@ -72,10 +79,10 @@ If `make verify` fails or writes no evidence, the work isn't done. Say so.
    sh "${CLAUDE_PLUGIN_ROOT}/scripts/review.sh" decline 'path/file.go:12' 'The caller already validates this: handlers/user/new.go:14'
    ```
 
-7. Run the review again, the same way. A hook gives the reviewer the previous report, the commits since and your declines, so it verifies those instead of starting over. Repeat until it scores 5/5 with nothing open. Never push before that: a hook blocks it.
+7. Run the review again, the same way. A hook gives the reviewer the previous report, the commits since and your declines, so it verifies those instead of starting over. Repeat until it scores 5/5 with nothing open. Then run `make verify` again if you committed since the last run. Never push before both: a hook blocks it.
 8. Stop and ask the user if a decline is escalated, if you can't fix a finding, or if findings are still open after three reviews, verification rounds included. Don't argue an escalated decline again.
 9. Look for repeated findings (step 11).
-10. Run `git push` as its own command. Put the summary, score, reason, diagram and every accepted decline with its reason in the PR description.
+10. Run `git push` as its own command. Put the summary, score, reason, diagram, a summary of the `evidence/` output and every accepted decline with its reason in the PR description.
 
 ## 9. Never bypass a check
 

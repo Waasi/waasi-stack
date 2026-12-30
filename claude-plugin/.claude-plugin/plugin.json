@@ -1,6 +1,6 @@
 {
   "name": "wastack",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Sets up projects for AI agents, runs lint after every edit and defines how agents work",
   "author": {
     "name": "waasi"

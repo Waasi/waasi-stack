@@ -20,7 +20,7 @@ new_project() {
 	bin=$project/bin
 	mkdir "$bin"
 	cp -R "$files/verify" "$files/.maestro" "$project/"
-	for tool in sh dirname awk sed head node mkdir rm cat sleep touch; do ln -s "$(command -v "$tool")" "$bin/$tool"; done
+	for tool in sh dirname awk sed head node mkdir rm cat sleep touch tail; do ln -s "$(command -v "$tool")" "$bin/$tool"; done
 }
 
 metro_serves() {
@@ -108,8 +108,9 @@ test_failures() {
 	stub npx 'case $2 in config) echo "{}" ;; esac'
 	expect 'a missing app ID says what to set' 1 'Set ios.bundleIdentifier or android.package' verify
 	stub curl 'exit 7'
-	expo_cli 'process.exit(1)'
+	expo_cli 'console.error("bad metro.config.js"); process.exit(1)'
 	expect 'Metro failing to start fails verify' 1 "Metro didn't start" verify
+	expect 'the reason Metro failed is printed' 1 'bad metro.config.js' verify
 	metro_serves "$root"
 	expect 'Metro from another project is not reused' 1 'belongs to another project' verify
 	stub curl 'exit 0'

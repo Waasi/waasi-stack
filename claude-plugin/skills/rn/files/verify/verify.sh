@@ -54,7 +54,10 @@ start_metro() {
 	tries=0
 	until metro_is_running; do
 		tries=$((tries + 1))
-		[ "$tries" -lt 60 ] && kill -0 "$metro_pid" 2>/dev/null || fail "Metro didn't start. See $evidence/metro.log."
+		if [ "$tries" -ge 60 ] || ! kill -0 "$metro_pid" 2>/dev/null; then
+			tail -n 40 "$evidence/metro.log" >&2
+			fail "Metro didn't start. The full log is in $evidence/metro.log."
+		fi
 		sleep 1
 	done
 }

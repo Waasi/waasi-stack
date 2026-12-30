@@ -302,8 +302,9 @@ check_pushed_ref() {
 }
 
 check_push() {
-	remote='' refs='' deletes='' takes_value=''
-	while [ "$1" != push ]; do shift; done
+	remote='' refs='' deletes='' takes_value='' pushes_head=''
+	while [ $# -gt 0 ] && [ "$1" != push ]; do shift; done
+	[ $# -gt 0 ] || block "This push can't be checked. Write it as a plain git push <remote> <branch>."
 	shift
 	for word in "$@"; do
 		if [ -n "$takes_value" ]; then
@@ -326,50 +327,49 @@ check_push() {
 	pushes_head=yes
 }
 
-check_pushes() {
-	pushes_head=''
-	pushes=$(field '.tool_input.command
+push_folder() {
+	field '.tool_input.command
+		| gsub("\\\\\n"; " ")
+		| "(?:\"[^\"]+\"|\u0027[^\u0027]+\u0027|[^\\s;&|()<>\"\u0027]+)" as $word
+		| capture("\\A\\s*(?:cd\\s+(?<cd>" + $word + ")\\s*(?:&&|;|\\n)\\s*git|git\\s+-C\\s+(?<flag>" + $word + ")|git)"
+			+ "(?:\\s+-c\\s+" + $word + "|\\s+--no-pager)*\\s+push(?:\\s[^;&|\\n$`()]*)?(?:[;&|\\n][\\s\\S]*)?\\z")
+		| (.cd // .flag // ".")
+		| gsub("\\A[\"\u0027]|[\"\u0027]\\z"; "")'
+}
+
+push_arguments() {
+	field '.tool_input.command
 		| gsub("\\\\\n"; " ")
 		| gsub("[\"\u0027](?<word>[[:alnum:]_./:+@-]+)[\"\u0027]"; .word)
 		| gsub("\"[^\"]*\"|\u0027[^\u0027]*\u0027"; "Q")' |
 		sed -E 's/&?[0-9]*[<>]+&?[[:space:]]*[^[:space:];&|)]*/ /g' |
-		grep -oE "${git_command}push([[:space:]][^;&|)]*)?")
-	[ -n "$pushes" ] || block "This push can't be checked. Write it as a plain git push <remote> <branch>."
-	set -f
-	while IFS= read -r push; do
-		check_push $push
-	done <<EOF
-$pushes
-EOF
-	set +f
-	[ -n "$pushes_head" ]
+		grep -oE "${git_command}push([[:space:]][^;&|)]*)?" | head -n 1
 }
 
 gate() {
 	plain=$(field '.tool_input.command | gsub("\\\\\n"; " ") | gsub("\"[^\"]*\"|\u0027[^\u0027]*\u0027"; "Q")')
 	git_command='(^|[^[:alnum:]_./-])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--?[^[:space:]]+))*[[:space:]]+'
-	printf '%s\n' "$plain" | grep -Eq "${git_command}push([[:space:];&|)]|\$)" || exit 0
+	pushes=$(printf '%s\n' "$plain" | grep -oE "${git_command}push([[:space:];&|)]|\$)" | wc -l)
+	[ "$pushes" -gt 0 ] || exit 0
 
-	if printf '%s\n' "$plain" | grep -Eq "${git_command}(commit|merge|rebase|cherry-pick|revert|am|pull|reset|checkout|switch)([[:space:];&|)]|\$)"; then
-		block 'Run git push as its own command. This one can also change which commit is pushed, so the review cannot be checked first.'
-	fi
+	folder=$(push_folder)
+	[ "$pushes" -eq 1 ] && [ -n "$folder" ] ||
+		block "Run git push as its own command, with every name written out, so the commit it pushes can be checked first. At most, put one 'cd <folder> &&' before it, or use 'git -C <folder> push'."
 
 	cwd=$(field .cwd)
-	target=$(field '.tool_input.command
-		| [match("(?:^|[\\s;&|(])(?:cd|git\\s+-C)\\s+(?:\"([^\"]+)\"|\u0027([^\u0027]+)\u0027|([^\\s;&|)]+))"; "g")
-			| .captures | map(.string) | map(select(. != null)) | first]
-		| last')
-	case $target in
-	'') target=$cwd ;;
+	case $folder in
 	'~') target=$HOME ;;
-	'~/'*) target=$HOME/${target#'~/'} ;;
-	/*) ;;
-	*) target=$cwd/$target ;;
+	'~/'*) target=$HOME/${folder#'~/'} ;;
+	/*) target=$folder ;;
+	*) target=$cwd/$folder ;;
 	esac
 
-	dir=$(review_dir "$target") || exit 0
-	head=$(git -C "$target" rev-parse --verify --quiet HEAD) || exit 0
-	check_pushes || exit 0
+	dir=$(review_dir "$target") || block "Can't find the repository in $target, so this push can't be checked. Write the folder's full path."
+	head=$(git -C "$target" rev-parse --verify --quiet HEAD) || block "$target has no commit checked out, so this push can't be checked."
+	set -f
+	check_push $(push_arguments)
+	set +f
+	[ -n "$pushes_head" ] || exit 0
 	root=$(git -C "$target" rev-parse --show-toplevel 2>/dev/null)
 	[ ! -f "$root/verify/verify.sh" ] || require_verification
 

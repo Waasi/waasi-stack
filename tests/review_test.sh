@@ -238,9 +238,41 @@ test_pushed_commit() {
 		expect "allowed: $allowed" 0 '' gate "$allowed"
 	done
 	for blocked in 'git push origin other' 'git push origin other:main' 'git push origin main other' 'git push origin old' \
-		'git push origin main && git push origin other' 'git push origin $BRANCH' 'git push origin :'; do
+		'git push origin :'; do
 		expect "blocked: $blocked" 2 'the commit that is checked out' gate "$blocked"
 	done
+	verified=$repo
+	mkdir "$root/not-git"
+	new_verified_repo
+	unverified=$repo
+	repo=$verified
+	for command in "git -C $unverified push origin main && git -C $verified push origin main" \
+		'git push origin main && git push origin other' "git -C $verified status && git -C $unverified push" \
+		"cd $verified && git -C ../x push" "(cd $verified; git status); git push" "git --git-dir=$unverified/.git push" \
+		"GIT_DIR=$unverified/.git git push" "git -c a=b -C $unverified push" 'git push origin $BRANCH' \
+		'git push origin "$(git branch --show-current)"' 'git push origin `git branch`' 'git pull && git push'; do
+		expect "blocked: $command" 2 'as its own command' gate "$command"
+	done
+	repo=$unverified
+	for command in 'git push origin main && cd /tmp' "git push; git -C $verified status" 'cd . && git push'; do
+		expect "checked in the session repo: $command" 2 'make verify' gate "$command"
+	done
+	for command in "cd $verified && git push" "cd '$verified'; git push origin main" "git -C \"$verified\" push" "cd ../$(basename "$verified") && git push"; do
+		expect "checked in the named repo: $command" 0 '' gate "$command"
+	done
+	expect 'a folder that is not a repository is blocked' 2 'find the repository' gate "cd $root/not-git && git push"
+	expect 'a folder in a variable is blocked' 2 'find the repository' gate 'cd $DIR && git push'
+	repo=$verified
+	expect 'a continued line is one push' 0 '' gate 'git push \
+		origin main'
+	expect 'a continued line is checked' 2 'the commit that is checked out' gate 'git push origin \
+		other'
+	expect 'a push split after git is checked' 2 'the commit that is checked out' gate 'git \
+		push origin other'
+	expect 'a push on a second line is blocked' 2 'as its own command' gate 'git push origin main
+git push origin other'
+	expect 'text on the next line is not a branch' 0 '' gate 'git push origin main
+echo other'
 	for option in --all --branches --mirror --tags; do
 		expect "blocked: git push $option" 2 "$option" gate "git push $option origin"
 	done
@@ -251,7 +283,7 @@ test_pushed_commit() {
 	for deletion in 'git push origin :other' 'git push origin --delete other' 'git push -d origin other'; do
 		expect "deleting needs no review: $deletion" 0 '' gate "$deletion"
 	done
-	expect 'a deletion does not cover a second push' 2 'make verify' gate 'git push origin :other && git push origin main'
+	expect 'a deletion does not cover a second push' 2 'as its own command' gate 'git push origin :other && git push origin main'
 }
 
 test_without_jq() {
